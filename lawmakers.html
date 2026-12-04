@@ -105,6 +105,83 @@
         </p>
       </div>
 
+      <section id="lawmakers-delegation-finder" class="delegation-quick-finder lawmakers-quick-finder" aria-labelledby="lawmakers-delegation-heading">
+        <h2 id="lawmakers-delegation-heading">Find My Delegation</h2>
+        <p>Look up lawmakers by ZIP Code or choose your state and district. ZIP lookups stay on this device.</p>
+        <form data-finder-form>
+          <div class="delegation-quick-form">
+            <div class="form-group">
+              <label for="lawmakers-finder-zip" class="form-label">ZIP Code</label>
+              <input id="lawmakers-finder-zip" data-finder-zip class="form-input" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" placeholder="5 digits" />
+            </div>
+            <div class="form-group">
+              <label for="lawmakers-finder-state" class="form-label">State</label>
+              <select id="lawmakers-finder-state" data-finder-state class="form-select" required>
+                <option value="">Select a state</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="lawmakers-finder-federal-district" class="form-label">Congressional District</label>
+              <select id="lawmakers-finder-federal-district" data-finder-federal-district class="form-select">
+                <option value="">Select a state first</option>
+              </select>
+            </div>
+            <div class="quick-finder-actions">
+              <button type="submit" class="btn btn-primary">Find Lawmakers</button>
+              <button type="button" data-finder-clear class="btn quick-finder-clear" hidden>Change ZIP / Clear</button>
+            </div>
+          </div>
+          <div class="quick-finder-extra-fields">
+            <div class="form-group">
+              <label for="lawmakers-finder-date" class="form-label">Look up for a vote date (optional)</label>
+              <input id="lawmakers-finder-date" data-finder-date class="form-input" type="date" min="1999-01-03" />
+            </div>
+            <div class="form-group">
+              <label for="lawmakers-finder-era" class="form-label">Congressional map</label>
+              <select id="lawmakers-finder-era" data-finder-era class="form-select">
+                <option value="119" selected>119th Congress (current)</option>
+                <option value="120">120th Congress (2027–2029)</option>
+              </select>
+            </div>
+            <div data-finder-ohio-fields class="quick-finder-extra-fields quick-finder-ohio-fields" hidden>
+              <div class="form-group">
+                <label for="lawmakers-finder-ohio-house" class="form-label">Ohio House District</label>
+                <select id="lawmakers-finder-ohio-house" data-finder-ohio-house class="form-select">
+                  <option value="">Choose district</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="lawmakers-finder-ohio-senate" class="form-label">Ohio Senate District</label>
+                <select id="lawmakers-finder-ohio-senate" data-finder-ohio-senate class="form-select">
+                  <option value="">Choose district</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </form>
+        <p data-finder-feedback class="quick-finder-feedback" role="status" aria-live="polite"></p>
+        <div data-finder-output class="quick-finder-output" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem;">
+            <h3 data-finder-output-title></h3>
+            <span data-finder-saved-label class="badge badge-neutral">Saved on this device</span>
+          </div>
+          <div data-finder-output-grid class="delegation-grid"></div>
+          <section data-finder-district-picker class="zip-district-picker" aria-labelledby="lawmakers-finder-district-heading" hidden>
+            <h4 id="lawmakers-finder-district-heading">Confirm your Congressional District</h4>
+            <p>This ZIP Code overlaps multiple districts. Choose the district where you live.</p>
+            <div data-finder-candidates class="zip-district-candidates"></div>
+          </section>
+          <section data-finder-ohio-prompt class="ohio-delegation-prompt" hidden>
+            <p>Ohio state lawmakers are separate from Congress. Choose Ohio House and Senate districts below to see them.</p>
+            <button type="button" data-finder-ohio-switch class="btn btn-secondary btn-sm">View Ohio State Lawmakers</button>
+            <div data-finder-ohio-output hidden>
+              <h4>Ohio State Delegation</h4>
+              <div data-finder-ohio-output-grid class="delegation-grid"></div>
+            </div>
+          </section>
+        </div>
+      </section>
+
       <!-- Filters & Control Strip -->
       <div class="card" style="margin-bottom: 2rem; padding: 1.5rem;">
         <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 1rem; align-items: end;">
@@ -126,6 +203,14 @@
             <label class="form-label">State</label>
             <select id="filter-state-select" class="form-select">
               <option value="ALL">All States</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="filter-home-delegation-select">Delegation</label>
+            <select id="filter-home-delegation-select" class="form-select">
+              <option value="ALL">All Lawmakers</option>
+              <option value="HOME">My Delegation</option>
             </select>
           </div>
 
@@ -168,11 +253,11 @@
           </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-border);">
+        <div class="lawmakers-filter-summary" style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-border);">
           <div id="results-count-badge" style="font-size: 0.85rem; color: var(--color-text-muted);">
             Showing all lawmakers
           </div>
-          <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <div class="lawmakers-sort-controls">
             <label class="form-label" style="margin: 0;">Sort By:</label>
             <select id="sort-select" class="form-select" style="padding: 0.35rem 0.65rem; font-size: 0.85rem;">
               <option value="name">Name (A–Z)</option>
@@ -363,6 +448,7 @@
   <script src="js/auth.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/delegation-finder.js"></script>
   <script src="js/lawmakers-page.js"></script>
   <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script><script type='text/javascript'>kofiwidget2.init('Support me on Ko-fi', '#72a4f2', 'C8M02B83R2');kofiwidget2.draw();</script>
 </body>

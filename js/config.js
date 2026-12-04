@@ -3,7 +3,49 @@
  * "Shining Light on the Vote"
  */
 
+const ACTIVE_CONGRESS = "119";
+const CONGRESS_ERAS = {};
+for (let congress = 106; congress <= 120; congress++) {
+  const startYear = 1999 + (congress - 106) * 2;
+  const endYear = startYear + 2;
+  CONGRESS_ERAS[String(congress)] = {
+    dateRange: `${startYear}-01-03 to ${endYear}-01-03`,
+    startDate: `${startYear}-01-03`,
+    endDate: `${endYear}-01-03`,
+    crosswalkPath: `data/zip-to-district-${congress}.json`
+  };
+}
+
+function normalizeCongressKey(value) {
+  const match = String(value || "").trim().match(/^(\d{1,3})(?:st|nd|rd|th)?$/i);
+  return match ? match[1] : ACTIVE_CONGRESS;
+}
+
+function getCongressForDate(dateString) {
+  const value = String(dateString || "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const timestamp = Date.parse(`${value}T00:00:00Z`);
+  if (!Number.isFinite(timestamp) || new Date(timestamp).toISOString().slice(0, 10) !== value) return null;
+  if (timestamp < Date.UTC(1999, 0, 3)) return null;
+
+  let congress = 106 + Math.floor((Number(value.slice(0, 4)) - 1999) / 2);
+  const congressStartYear = 1999 + (congress - 106) * 2;
+  if (timestamp < Date.UTC(congressStartYear, 0, 3)) congress--;
+  return String(congress);
+}
+
+function getCongressCrosswalkPath(congress) {
+  const key = normalizeCongressKey(congress);
+  return CONGRESS_ERAS[key]?.crosswalkPath || `data/zip-to-district-${key}.json`;
+}
+
 const VOTALUME_CONFIG = {
+  ACTIVE_CONGRESS,
+  CONGRESS_ERAS,
+  normalizeCongressKey,
+  getCongressForDate,
+  getCongressCrosswalkPath,
+
   // Brand & Version
   SITE_NAME: "Votalume",
   SITE_TAGLINE: "Shining Light on the Vote",
@@ -123,5 +165,8 @@ const VOTALUME_CONFIG = {
 };
 
 if (typeof window !== "undefined") {
+  window.ACTIVE_CONGRESS = ACTIVE_CONGRESS;
+  window.CONGRESS_ERAS = CONGRESS_ERAS;
+  window.getCongressForDate = getCongressForDate;
   window.VOTALUME_CONFIG = VOTALUME_CONFIG;
 }

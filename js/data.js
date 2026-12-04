@@ -1034,29 +1034,46 @@ const VotalumeData = (function() {
   }
 
   // --- Delegation Query (Find Senators & Rep) ---
-  async function getDelegation(stateCode, districtNumber) {
+  async function getDelegation(stateCode, districtNumber, stateDistricts = {}, jurisdictionKey = activeJurisdictionKey) {
     if (!stateCode) return { senators: [], representative: null };
     const st = stateCode.toUpperCase();
-    await loadTab("SENATE_SUMMARY");
-    await loadTab("HOUSE_SUMMARY");
+    const targetJurisdiction = isKnownJurisdiction(jurisdictionKey) ? jurisdictionKey : activeJurisdictionKey;
+    await Promise.all([
+      loadTab("SENATE_SUMMARY", false, false, targetJurisdiction),
+      loadTab("HOUSE_SUMMARY", false, false, targetJurisdiction)
+    ]);
 
-    const senateList = store.Senate_Summary || [];
-    const houseList = store.House_Summary || [];
+    const targetStore = getStoreForJurisdiction(targetJurisdiction);
+    const senateList = targetStore.Senate_Summary || [];
+    const houseList = targetStore.House_Summary || [];
+    const stateMode = isStateJurisdiction(targetJurisdiction);
+    const stateName = window.VOTALUME_STATES?.find((state) => state.code === st)?.name || "";
+    const sameState = (member) => {
+      const memberState = String(member.State || "").trim().toUpperCase();
+      return memberState === st || Boolean(stateName && memberState === stateName.toUpperCase());
+    };
+    const matchesDistrict = (member, requestedDistrict) => {
+      if (requestedDistrict === undefined || requestedDistrict === null || String(requestedDistrict).trim() === "") return false;
+      const actual = String(member.District || "").trim();
+      const requested = String(requestedDistrict).trim();
+      if (actual === requested || (/^at[- ]large$/i.test(actual) && requested === "1")) return true;
+      const actualNumber = actual.match(/\d+/g)?.pop();
+      const requestedNumber = requested.match(/\d+/g)?.pop();
+      return Boolean(actualNumber && requestedNumber && (
+        Number(actualNumber) === Number(requestedNumber) ||
+        Number(actualNumber) === 0 && Number(requestedNumber) === 1
+      ));
+    };
 
-    const senators = senateList.filter((m) => String(m.State).toUpperCase() === st);
-    let representative = null;
-    if (districtNumber !== undefined && districtNumber !== "") {
-      const distStr = String(districtNumber).trim();
-      representative = houseList.find((m) => String(m.State).toUpperCase() === st && (String(m.District).trim() === distStr || m.District === "At-Large" || distStr === "1" && m.District === "0"));
-    }
-    if (!representative && houseList.length > 0) {
-      // Fallback: any representative in state
-      representative = houseList.find((m) => String(m.State).toUpperCase() === st);
-    }
+    const senators = senateList.filter((member) => sameState(member) && (
+      !stateMode || Boolean(stateDistricts.senateDistrict) && matchesDistrict(member, stateDistricts.senateDistrict)
+    ));
+    const houseDistrict = stateMode ? stateDistricts.houseDistrict : districtNumber;
+    const representative = houseList.find((member) => sameState(member) && matchesDistrict(member, houseDistrict)) || null;
 
     return {
       state: st,
-      district: districtNumber,
+      district: houseDistrict,
       senators,
       representative
     };

@@ -96,7 +96,7 @@ const VotalumeUI = (function() {
   function setupPlainEnglishNavigation() {
     const guideLink = document.querySelector('.primary-nav a[href="guide.html"]');
     if (guideLink) {
-      guideLink.innerHTML = '<span class="plain-label-stack"><span class="plain-label-main">Topic & Issue Guide</span><small class="plain-label-subtitle">Active-Tag Legislative Taxonomy</small></span>';
+      guideLink.textContent = "Issue Guide";
     }
     const footer = document.querySelector(".site-footer");
     footer?.querySelectorAll('a[href="guide.html"], a[href="guide.html#indices"], a[href="guide.html#attendance"], a[href="guide.html#chamber-switchers"]').forEach((link) => {
@@ -932,6 +932,13 @@ const VotalumeUI = (function() {
       !/^(?:not enough votes yet|not available|n\/a|(?:pending|awaiting)\b.*\bbackfill\b|backfill pending)$/i.test(text);
   }
 
+  function highlightImpactFigures(value) {
+    return escapeHtml(value).replace(
+      /(\$\s?\d[\d,]*(?:\.\d+)?(?:\s*[KMBT])?(?:\s*(?:–|—|-|to)\s*\$?\s?\d[\d,]*(?:\.\d+)?(?:\s*[KMBT])?)?(?:\s*\/\s*(?:year|month|week|day))?|\b\d+(?:\.\d+)?\s*%|\b\d[\d,]+\s+(?:households|people|families|workers|students)\b)/gi,
+      '<strong class="impact-figure">$1</strong>'
+    );
+  }
+
   function renderOfficialRollCallLink(bill) {
     const rawUrl = String(bill?.Roll_Call_Source_URL || "").trim();
     if (!rawUrl) return "";
@@ -991,19 +998,22 @@ const VotalumeUI = (function() {
         </div>
         <p style="margin:0.65rem 0 0;color:var(--color-text-secondary);font-size:0.9rem;line-height:1.5;">${escapeHtml(voteSummary)}</p>
       </div>`;
-    const voteMeaning = [
-      ["Yes", bill.Vote_Yes_Means],
-      ["No", bill.Vote_No_Means],
-      ...(present > 0 ? [["Present (Abstained)", bill.Vote_Present_Means || "Showed up on the floor, officially abstained from voting Yes or No."]] : []),
+    const voteConsequences = [
+      ["What a YES Vote Does", bill.Vote_Yes_Means, "yes"],
+      ["What a NO Vote Blocks", bill.Vote_No_Means, "no"]
+    ].filter(([, text]) => hasDisplayValue(text));
+    const otherVoteMeaning = [
+      ["Present (Abstained)", bill.Vote_Present_Means || (present > 0 ? "Showed up on the floor, officially abstained from voting Yes or No." : "")],
       ["Absent (Didn't Vote)", bill.Vote_Absent_Means]
-    ];
+    ].filter(([, text]) => hasDisplayValue(text));
+    const gain = String(bill.What_You_Gain || "").trim();
+    const cost = String(bill.What_You_Lose_Or_Pay || "").trim();
+    const proceduralImpact = [gain, cost].some((value) => /^n\/a\s*\(procedural\)$/i.test(value));
     const impact = [
-      ["Who it affects", bill.Who_It_Affects],
-      ["What you gain", bill.What_You_Gain],
-      ["What you may lose or pay", bill.What_You_Lose_Or_Pay]
-    ];
-    const visibleVoteMeaning = stateMode ? voteMeaning.filter(([, text]) => hasDisplayValue(text)) : voteMeaning;
-    const visibleImpact = stateMode ? impact.filter(([, text]) => hasDisplayValue(text)) : impact;
+      ["Potential Benefit / Tax Relief", gain],
+      ["Potential Cost / Cut / Risk", cost]
+    ].filter(([, text]) => hasDisplayValue(text) && !/^n\/a\s*\(procedural\)$/i.test(String(text).trim()));
+    const whoItAffects = String(bill.Who_It_Affects || "").trim();
     const kitchenTableTag = String(bill.Kitchen_Table_Tag || "").trim();
     const supportersSay = String(bill.Supporters_Say || "").trim();
     const criticsSay = String(bill.Critics_Say || "").trim();
@@ -1031,17 +1041,17 @@ const VotalumeUI = (function() {
       ${kitchenTableMarkup ? `<div class="bill-kitchen-tag-row">${kitchenTableMarkup}</div>` : ""}
       ${balancedSummary}
       ${votePanel}
-      ${visibleVoteMeaning.length ? `<section aria-label="What a vote means" style="margin:0.75rem 0;">
-        <h3 class="plain-label-main" style="margin:0 0 0.4rem;">What a Vote Means</h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.6rem;">
-        ${visibleVoteMeaning.map(([label, text]) => `<div style="padding:0.65rem;border-left:3px solid var(--color-border);background:#FAFAFA;"><strong>${label}</strong><div style="font-size:0.9rem;color:var(--color-text-secondary);margin-top:0.2rem;">${escapeHtml(text || "Not available")}</div></div>`).join("")}
+      ${voteConsequences.length ? `<section class="vote-consequences" aria-label="What a yes or no vote means">
+        <div class="vote-consequence-grid">
+          ${voteConsequences.map(([label, text, vote]) => `<div class="vote-consequence-card vote-consequence-${vote}"><h3>${label}</h3><p>${escapeHtml(text)}</p></div>`).join("")}
         </div>
       </section>` : ""}
-      ${visibleImpact.length ? `<section aria-label="How it affects me" style="padding:0.8rem;border:1px solid var(--color-border);margin:0.75rem 0;background:#FFF;">
-        <h3 style="font-size:1rem;margin:0 0 0.4rem;">How It Affects Me</h3>
-        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.55rem;">
-          ${visibleImpact.map(([label, text]) => `<div><strong style="font-size:0.85rem;">${label}</strong><div style="font-size:0.9rem;color:var(--color-text-secondary);">${escapeHtml(text || "Not available")}</div></div>`).join("")}
-        </div>
+      ${otherVoteMeaning.length ? `<ul class="vote-position-notes">${otherVoteMeaning.map(([label, text]) => `<li><strong>${label}:</strong> ${escapeHtml(text)}</li>`).join("")}</ul>` : ""}
+      ${impact.length || hasDisplayValue(whoItAffects) || proceduralImpact ? `<section class="personal-impact-callout" aria-label="How much this affects you">
+        <h3>How Much This Affects You</h3>
+        ${proceduralImpact ? '<span class="badge badge-neutral procedural-vote-badge">Procedural Floor Vote</span>' : ""}
+        ${hasDisplayValue(whoItAffects) ? `<p class="impact-audience"><strong>Who it affects:</strong> ${escapeHtml(whoItAffects)}</p>` : ""}
+        ${impact.length ? `<ul class="impact-list">${impact.map(([label, text]) => `<li><strong>${label}</strong><span>${highlightImpactFigures(text)}</span></li>`).join("")}</ul>` : ""}
       </section>` : ""}
       ${includeTags && tagMarkup ? `<div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin:0.75rem 0 1rem;">${tagMarkup}</div>` : ""}
       ${donorContext}

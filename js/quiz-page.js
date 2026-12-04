@@ -599,27 +599,43 @@ async function renderLocalRepComparison() {
   const tbody = document.getElementById("bill-by-bill-comparison-tbody");
   if (!tbody) return;
   const receiptContainer = document.getElementById("local-rep-disagreement-receipts");
-  const district = VotalumeAuth.getHomeDistrict();
+  const district = VotalumeAuth.getHomeLocation();
   if (!district.state) {
     document.getElementById("delegation-match-badge").textContent = "Set a home district in your profile";
     tbody.innerHTML = '<tr><td colspan="6">Add your state and district in your profile to compare your local delegation.</td></tr>';
     if (receiptContainer) receiptContainer.innerHTML = "";
     return;
   }
-  const delegation = await VotalumeData.getDelegation(district.state, district.district);
+  const activeJurisdiction = VotalumeData.getActiveJurisdiction();
+  const isStateJurisdiction = activeJurisdiction.type === "state";
+  if ((!isStateJurisdiction && !district.federalDistrict) ||
+      (isStateJurisdiction && (!district.stateHouseDistrict || !district.stateSenateDistrict))) {
+    document.getElementById("delegation-match-badge").textContent = "Choose your district in Find My Delegation";
+    tbody.innerHTML = '<tr><td colspan="6">Choose your congressional district or Ohio House and Senate districts to compare local lawmakers.</td></tr>';
+    if (receiptContainer) receiptContainer.innerHTML = "";
+    return;
+  }
+  const delegation = await VotalumeData.getDelegation(district.state, district.federalDistrict, {
+    houseDistrict: district.stateHouseDistrict,
+    senateDistrict: district.stateSenateDistrict
+  });
   const representative = delegation.representative;
   const senators = delegation.senators || [];
-  const members = [representative, senators[0], senators[1]];
+  const members = [representative, senators[0], isStateJurisdiction ? null : senators[1]];
   const headers = [
     ["th-rep-vote", representative],
     ["th-sen1-vote", senators[0]],
-    ["th-sen2-vote", senators[1]]
+    ["th-sen2-vote", isStateJurisdiction ? null : senators[1]]
   ];
   headers.forEach(([id, member]) => {
     const header = document.getElementById(id);
-    header.textContent = member?.Member_Name || "No lawmaker found";
+    header.textContent = member?.Member_Name || (
+      isStateJurisdiction && id === "th-sen2-vote" ? "Not applicable" : "No lawmaker found"
+    );
   });
-  document.getElementById("delegation-match-badge").textContent = `${district.state.toUpperCase()} Delegation`;
+  document.getElementById("delegation-match-badge").textContent = isStateJurisdiction
+    ? `${activeJurisdiction.label} Delegation`
+    : `${district.state.toUpperCase()} Delegation`;
 
   tbody.innerHTML = userSessionAnswers.map(({ question, userVote }) => {
     const votes = members.map((member) => member

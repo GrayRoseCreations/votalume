@@ -11,13 +11,13 @@ document.addEventListener("DOMContentLoaded", async () => {
   await VotalumeData.loadVoteLogsIfNeeded();
 
   initStatsStrip();
+  const delegationFinder = VotalumeDelegationFinder.init("home-delegation-finder");
   window.addEventListener("votalume:data-refreshed", async () => {
     initStatsStrip();
+    await delegationFinder?.refresh();
     await renderFeaturedLawmakers();
     await renderFeaturedBills();
   });
-  initFinderTabs();
-  initDistrictFinder();
   await renderFeaturedLawmakers();
   await renderFeaturedBills();
 });
@@ -70,193 +70,6 @@ function formatMetadataTimestamp(value) {
       minute: "2-digit",
       timeZoneName: "short"
     });
-}
-
-function initFinderTabs() {
-  const btnDistrict = document.getElementById("tab-btn-district");
-  const btnSearch = document.getElementById("tab-btn-search");
-  const panelDistrict = document.getElementById("panel-district");
-  const panelSearch = document.getElementById("panel-search");
-
-  btnDistrict?.addEventListener("click", () => {
-    btnDistrict.classList.add("active");
-    btnSearch.classList.remove("active");
-    btnDistrict.setAttribute("aria-selected", "true");
-    btnSearch.setAttribute("aria-selected", "false");
-    panelDistrict.style.display = "block";
-    panelSearch.style.display = "none";
-  });
-
-  btnSearch?.addEventListener("click", () => {
-    btnSearch.classList.add("active");
-    btnDistrict.classList.remove("active");
-    btnSearch.setAttribute("aria-selected", "true");
-    btnDistrict.setAttribute("aria-selected", "false");
-    panelSearch.style.display = "block";
-    panelDistrict.style.display = "none";
-    panelSearch.querySelector("input")?.focus();
-  });
-}
-
-function initDistrictFinder() {
-  const stateSelect = document.getElementById("finder-state-select");
-  const distSelect = document.getElementById("finder-district-select");
-  const eraSelect = document.getElementById("finder-era-select");
-  const form = document.getElementById("home-district-form");
-
-  if (!stateSelect || !distSelect) return;
-
-  // Populate States
-  window.VOTALUME_STATES.forEach((st) => {
-    const opt = document.createElement("option");
-    opt.value = st.code;
-    opt.textContent = `${st.name} (${st.code})`;
-    stateSelect.appendChild(opt);
-  });
-
-  function updateDistricts() {
-    const selectedCode = stateSelect.value;
-    const era = eraSelect?.value || "119th";
-    distSelect.innerHTML = "";
-
-    if (!selectedCode) {
-      distSelect.disabled = true;
-      distSelect.innerHTML = `<option value="">Select a State first</option>`;
-      return;
-    }
-
-    const stateObj = window.VOTALUME_STATES.find((s) => s.code === selectedCode);
-    const numDistricts = era === "120th" ? (stateObj?.districts120 || 1) : (stateObj?.districts119 || 1);
-
-    distSelect.disabled = false;
-    if (stateObj?.atLarge || numDistricts <= 1) {
-      const opt = document.createElement("option");
-      opt.value = "1";
-      opt.textContent = "At-Large (Single Statewide District)";
-      distSelect.appendChild(opt);
-    } else {
-      const placeholder = document.createElement("option");
-      placeholder.value = "";
-      placeholder.textContent = "Select District Number";
-      distSelect.appendChild(placeholder);
-
-      for (let i = 1; i <= numDistricts; i++) {
-        const opt = document.createElement("option");
-        opt.value = String(i);
-        opt.textContent = `District ${i}`;
-        distSelect.appendChild(opt);
-      }
-    }
-  }
-
-  stateSelect.addEventListener("change", updateDistricts);
-  eraSelect?.addEventListener("change", updateDistricts);
-
-  // Check saved profile
-  const savedProfile = VotalumeAuth.getProfile();
-  if (savedProfile.homeState) {
-    stateSelect.value = savedProfile.homeState;
-    if (savedProfile.congressMapEra && eraSelect) {
-      eraSelect.value = savedProfile.congressMapEra;
-    }
-    updateDistricts();
-    if (savedProfile.homeDistrict) {
-      distSelect.value = savedProfile.homeDistrict;
-    }
-    // Auto trigger lookup if saved
-    lookupDelegation(savedProfile.homeState, savedProfile.homeDistrict, savedProfile.congressMapEra);
-  }
-
-  form?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const st = stateSelect.value;
-    const dist = distSelect.value;
-    const era = eraSelect?.value || "119th";
-    if (!st) return;
-
-    // Save to user profile / guest localStorage
-    await VotalumeAuth.setHomeDistrict(st, dist, era);
-    await lookupDelegation(st, dist, era);
-  });
-}
-
-async function lookupDelegation(stateCode, districtNumber, era = "119th") {
-  const outputContainer = document.getElementById("delegation-output");
-  const delegationGrid = document.getElementById("delegation-grid");
-  const contextLabel = document.getElementById("delegation-context-label");
-
-  if (!outputContainer || !delegationGrid) return;
-
-  const data = await VotalumeData.getDelegation(stateCode, districtNumber);
-  contextLabel.textContent = `${stateCode} ${districtNumber ? `District ${districtNumber}` : "Statewide"} • ${era} Map`;
-
-  delegationGrid.innerHTML = "";
-
-  // Render Senators
-  (data.senators || []).slice(0, 2).forEach((sen) => {
-    delegationGrid.appendChild(createLawmakerCard(sen, "U.S. Senator"));
-  });
-
-  // Render Representative
-  if (data.representative) {
-    delegationGrid.appendChild(createLawmakerCard(data.representative, `U.S. Representative (${stateCode}-${data.representative.District || districtNumber})`));
-  } else {
-    const emptyRep = document.createElement("div");
-    emptyRep.className = "card";
-    emptyRep.innerHTML = `
-      <div style="font-weight: 700; color: var(--color-civic-navy); margin-bottom: 0.25rem;">U.S. Representative</div>
-      <p style="font-size: 0.825rem; color: var(--color-text-muted);">
-        Detailed profile for ${stateCode}-${districtNumber} is queued in backfill queue.
-      </p>
-    `;
-    delegationGrid.appendChild(emptyRep);
-  }
-
-  outputContainer.style.display = "block";
-}
-
-function createLawmakerCard(m, titleRole) {
-  const card = document.createElement("div");
-  card.className = "member-card";
-
-  const partyClass = m.Party === "Democratic" ? "badge-dem" : m.Party === "Republican" ? "badge-rep" : "badge-ind";
-  const id = String(m.Member_ID).trim().toUpperCase();
-
-  card.innerHTML = `
-    <div class="member-card-top">
-      <div class="member-portrait-wrapper">
-        <img src="${m.Photo_URL || `https://bioguide.congress.gov/bioguide/photo/${id[0]}/${id}.jpg`}" 
-             alt="${VotalumeUI.escapeHtml(m.Member_Name)}" 
-             class="member-portrait" 
-             onerror="VotalumeUI.handlePortraitError(this)" />
-      </div>
-      <div class="member-card-info">
-        <h3><a href="member.html?id=${id}">${VotalumeUI.escapeHtml(m.Member_Name)}</a></h3>
-        <div class="member-district-sub">${titleRole || m.District || "Congress"}</div>
-        <div style="margin-top: 0.35rem;">
-          <span class="badge ${partyClass}">${m.Party}</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="member-metrics-mini">
-      <div class="metric-mini-item">
-        <span class="stat-label">Regular Attendance</span>
-        <span class="metric-mini-val">${VotalumeUI.escapeHtml(m.Regular_Attendance_Pct || "Not enough votes yet")}</span>
-      </div>
-      <div class="metric-mini-item">
-        <span class="plain-label-stack"><span class="plain-label-main">Voted With Their Party</span><small class="plain-label-subtitle">Party Unity Score</small></span>
-        <span class="metric-mini-val">${VotalumeUI.escapeHtml(m.Party_Unity_Pct || "Not enough votes yet")}</span>
-      </div>
-    </div>
-    ${VotalumeUI.renderMemberAccountability(m)}
-
-    <div style="margin-top: auto; padding-top: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
-      <a href="member.html?id=${id}" class="btn btn-secondary btn-sm" style="width: 100%;">View Full Profile & Disclosures →</a>
-    </div>
-  `;
-
-  return card;
 }
 
 async function renderFeaturedLawmakers() {

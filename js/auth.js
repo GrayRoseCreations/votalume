@@ -4,9 +4,12 @@
  */
 
 const VotalumeAuth = (function() {
+  const defaultCongress = window.VOTALUME_CONFIG?.ACTIVE_CONGRESS || "119";
+
   const STORAGE_KEYS = {
     GUEST_PROFILE: "votalume_guest_profile",
-    USER_PREFS: "votalume_user_prefs"
+    USER_PREFS: "votalume_user_prefs",
+    HOME_LOCATION: "votalume_home_location"
   };
 
   let firebaseApp = null;
@@ -16,10 +19,23 @@ const VotalumeAuth = (function() {
   let userProfileData = {
     homeState: "",
     homeDistrict: "",
-    congressMapEra: "119th", // "119th" or "120th"
+    congressMapEra: `${defaultCongress}th`,
     bookmarkedLawmakers: [],
     quizResponses: {}
   };
+
+  function normalizeCongress(value) {
+    return window.VOTALUME_CONFIG?.normalizeCongressKey(value) || defaultCongress;
+  }
+
+  function congressEraLabel(value) {
+    const congress = Number(normalizeCongress(value));
+    const lastTwoDigits = congress % 100;
+    const suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13
+      ? "th"
+      : congress % 10 === 1 ? "st" : congress % 10 === 2 ? "nd" : congress % 10 === 3 ? "rd" : "th";
+    return `${congress}${suffix}`;
+  }
 
   // Listeners for auth state change
   const listeners = [];
@@ -46,6 +62,7 @@ const VotalumeAuth = (function() {
           } else {
             loadGuestData();
           }
+          dispatchHomeLocationChange();
           notifyListeners();
           updateHeaderAuthUI();
         });
@@ -91,7 +108,7 @@ const VotalumeAuth = (function() {
         userProfileData = {
           homeState: cloudData.homeState || userProfileData.homeState || "",
           homeDistrict: cloudData.homeDistrict || userProfileData.homeDistrict || "",
-          congressMapEra: cloudData.congressMapEra || userProfileData.congressMapEra || "119th",
+          congressMapEra: congressEraLabel(cloudData.congressMapEra || userProfileData.congressMapEra || defaultCongress),
           bookmarkedLawmakers: Array.from(new Set([...(cloudData.bookmarkedLawmakers || []), ...(userProfileData.bookmarkedLawmakers || [])])),
           quizResponses: { ...(userProfileData.quizResponses || {}) }
         };
@@ -100,6 +117,7 @@ const VotalumeAuth = (function() {
         await docRef.set(getCloudProfileData());
       }
       saveGuestData();
+      syncLocalHomeLocation(userProfileData.homeState || "", userProfileData.homeDistrict || "", userProfileData.congressMapEra || defaultCongress);
     } catch (err) {
       console.warn("[Votalume Auth] Firestore profile sync failed:", err);
     }
@@ -153,19 +171,114 @@ const VotalumeAuth = (function() {
 
   // --- Profile / Preferences Setters ---
 
-  async function setHomeDistrict(stateCode, districtNumber, mapEra = "119th") {
-    userProfileData.homeState = stateCode ? stateCode.toUpperCase() : "";
-    userProfileData.homeDistrict = districtNumber !== undefined ? String(districtNumber) : "";
-    userProfileData.congressMapEra = mapEra;
+  async function setHomeDistrict(stateCode, districtNumber, mapEra = defaultCongress) {
+    const state = stateCode ? stateCode.toUpperCase() : "";
+    const district = districtNumber !== undefined ? String(districtNumber) : "";
+    const congress = normalizeCongress(mapEra);
+    const era = congressEraLabel(congress);
+    userProfileData.homeState = state;
+    userProfileData.homeDistrict = district;
+    userProfileData.congressMapEra = era;
+    syncLocalHomeLocation(state, district, congress);
     await persistUserProfile();
+    dispatchHomeLocationChange();
   }
 
   function getHomeDistrict() {
     return {
       state: userProfileData.homeState || "",
       district: userProfileData.homeDistrict || "",
-      era: userProfileData.congressMapEra || "119th"
+      congress: normalizeCongress(userProfileData.congressMapEra || defaultCongress),
+      era: congressEraLabel(userProfileData.congressMapEra || defaultCongress)
     };
+  }
+
+  async function setHomeLocation(location) {
+    const district = String(location?.district || location?.federalDistrict || "");
+    const congress = normalizeCongress(location?.congress || location?.era || userProfileData.congressMapEra || defaultCongress);
+    const savedLocation = {
+      zip: /^\d{5}$/.test(String(location?.zip || "")) ? String(location.zip) : "",
+      state: String(location?.state || "").toUpperCase(),
+      district,
+      federalDistrict: district,
+      stateHouseDistrict: String(location?.stateHouseDistrict || ""),
+      stateSenateDistrict: String(location?.stateSenateDistrict || ""),
+      congress,
+      era: congressEraLabel(congress)
+    };
+    try {
+      localStorage.setItem(STORAGE_KEYS.HOME_LOCATION, JSON.stringify(savedLocation));
+    } catch (error) {
+      console.warn("[Votalume Auth] Could not save the local home location.", error);
+    }
+    await setHomeDistrict(savedLocation.state, savedLocation.federalDistrict, congress);
+  }
+
+  function getHomeLocation() {
+    let localLocation = {};
+    try {
+      localLocation = JSON.parse(localStorage.getItem(STORAGE_KEYS.HOME_LOCATION) || "{}");
+      if (!localLocation || typeof localLocation !== "object") localLocation = {};
+    } catch (error) {
+      console.warn("[Votalume Auth] Could not read the local home location.", error);
+    }
+    const profileLocation = getHomeDistrict();
+    const district = profileLocation.district || String(localLocation.district || localLocation.federalDistrict || "");
+    const congress = normalizeCongress(
+      profileLocation.congress || localLocation.congress || profileLocation.era || localLocation.era || defaultCongress
+    );
+    return {
+      zip: /^\d{5}$/.test(String(localLocation.zip || "")) ? String(localLocation.zip) : "",
+      state: profileLocation.state || String(localLocation.state || "").toUpperCase(),
+      district,
+      federalDistrict: district,
+      stateHouseDistrict: String(localLocation.stateHouseDistrict || ""),
+      stateSenateDistrict: String(localLocation.stateSenateDistrict || ""),
+      congress,
+      era: congressEraLabel(congress)
+    };
+  }
+
+  async function clearHomeLocation() {
+    try {
+      localStorage.removeItem(STORAGE_KEYS.HOME_LOCATION);
+    } catch (error) {
+      console.warn("[Votalume Auth] Could not clear the local home location.", error);
+    }
+    await setHomeDistrict("", "");
+  }
+
+  function dispatchHomeLocationChange() {
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("votalume:home-location-changed"));
+    }
+  }
+
+  function syncLocalHomeLocation(state, district, mapEra) {
+    let location = {};
+    try {
+      location = JSON.parse(localStorage.getItem(STORAGE_KEYS.HOME_LOCATION) || "{}");
+      if (!location || typeof location !== "object") location = {};
+    } catch (error) {
+      console.warn("[Votalume Auth] Could not update the local home location.", error);
+    }
+    const previousDistrict = String(location.district || location.federalDistrict || "");
+    if (location.state !== state || previousDistrict !== district) {
+      location.zip = "";
+      location.stateHouseDistrict = "";
+      location.stateSenateDistrict = "";
+    }
+    location.state = state;
+    location.district = district;
+    location.federalDistrict = district;
+    location.congress = normalizeCongress(mapEra);
+    location.era = congressEraLabel(location.congress);
+    try {
+      if (state) localStorage.setItem(STORAGE_KEYS.HOME_LOCATION, JSON.stringify(location));
+      else localStorage.removeItem(STORAGE_KEYS.HOME_LOCATION);
+    } catch (error) {
+      console.warn("[Votalume Auth] Could not update the local home location.", error);
+    }
   }
 
   async function toggleBookmark(memberId) {
@@ -274,6 +387,9 @@ const VotalumeAuth = (function() {
     getProfile: () => ({ ...userProfileData }),
     setHomeDistrict,
     getHomeDistrict,
+    setHomeLocation,
+    getHomeLocation,
+    clearHomeLocation,
     toggleBookmark,
     isBookmarked,
     getBookmarks,

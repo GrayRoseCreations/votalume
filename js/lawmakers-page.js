@@ -10,9 +10,18 @@ document.addEventListener("DOMContentLoaded", async () => {
   await VotalumeData.initCoreData();
 
   initStateFilter();
+  const delegationFinder = VotalumeDelegationFinder.init("lawmakers-delegation-finder");
+  applySavedDelegationFilter();
   VotalumeUI.populateActiveTagFilter(document.getElementById("filter-tag-select"), "All Topics");
   setupFilterListeners();
-  window.addEventListener("votalume:data-refreshed", renderLawmakers);
+  window.addEventListener("votalume:home-location-changed", () => {
+    applySavedDelegationFilter();
+    renderLawmakers();
+  });
+  window.addEventListener("votalume:data-refreshed", () => {
+    delegationFinder?.refresh();
+    renderLawmakers();
+  });
   renderLawmakers();
 });
 
@@ -38,18 +47,27 @@ function initStateFilter() {
   });
 }
 
+function applySavedDelegationFilter() {
+  const stateSelect = document.getElementById("filter-state-select");
+  const homeSelect = document.getElementById("filter-home-delegation-select");
+  const location = VotalumeAuth.getHomeLocation();
+  if (stateSelect) stateSelect.value = location.state || "ALL";
+  if (homeSelect) homeSelect.value = location.state ? "HOME" : "ALL";
+}
+
 function setupFilterListeners() {
   const searchInput = document.getElementById("filter-search-input");
   const chamberSelect = document.getElementById("filter-chamber-select");
   const stateSelect = document.getElementById("filter-state-select");
   const partySelect = document.getElementById("filter-party-select");
   const caucusSelect = document.getElementById("filter-caucus-select");
+  const homeDelegationSelect = document.getElementById("filter-home-delegation-select");
   const tagSelect = document.getElementById("filter-tag-select");
   const statusSelect = document.getElementById("filter-status-select");
   const sortSelect = document.getElementById("sort-select");
   const resetBtn = document.getElementById("btn-reset-filters");
 
-  [searchInput, chamberSelect, stateSelect, partySelect, caucusSelect, tagSelect, statusSelect, sortSelect].forEach((el) => {
+  [searchInput, chamberSelect, stateSelect, partySelect, caucusSelect, homeDelegationSelect, tagSelect, statusSelect, sortSelect].forEach((el) => {
     el?.addEventListener("input", renderLawmakers);
     el?.addEventListener("change", renderLawmakers);
   });
@@ -60,6 +78,7 @@ function setupFilterListeners() {
     if (stateSelect) stateSelect.value = "ALL";
     if (partySelect) partySelect.value = "ALL";
     if (caucusSelect) caucusSelect.value = "ALL";
+    if (homeDelegationSelect) homeDelegationSelect.value = "ALL";
     if (tagSelect) tagSelect.value = "ALL";
     if (statusSelect) statusSelect.value = "ALL";
     if (sortSelect) sortSelect.value = "name";
@@ -164,6 +183,32 @@ async function prepareLawmakersList() {
   return Array.from(map.values());
 }
 
+function matchesSavedDelegation(member, location, activeJurisdiction) {
+  if (!location.state || !memberBelongsToState(member.state, location.state)) return false;
+  const matchesDistrict = (memberDistrict, requestedDistrict) => {
+    if (/at[- ]large|statewide/i.test(String(memberDistrict || ""))) return String(requestedDistrict) === "1";
+    const memberNumber = String(memberDistrict || "").match(/\d+/g)?.pop() || "";
+    const requestedNumber = String(requestedDistrict || "").match(/\d+/g)?.pop() || "";
+    return Boolean(requestedNumber && memberNumber === requestedNumber);
+  };
+  if (activeJurisdiction.type !== "state") {
+    return member.chamber === "Senate" || (
+      Boolean(location.federalDistrict) &&
+      matchesDistrict(member.district, location.federalDistrict)
+    );
+  }
+  const requestedDistrict = member.chamber === "Senate"
+    ? location.stateSenateDistrict
+    : location.stateHouseDistrict;
+  return Boolean(requestedDistrict) && matchesDistrict(member.district, requestedDistrict);
+}
+
+function memberBelongsToState(memberState, stateCode) {
+  const value = String(memberState || "").trim().toUpperCase();
+  const state = window.VOTALUME_STATES.find((item) => item.code === stateCode);
+  return value === stateCode || Boolean(state && value === state.name.toUpperCase());
+}
+
 function partyLabel(value) {
   const party = String(value || "").trim().toLowerCase();
   if (party === "i" || party.includes("ind")) return "Independent";
@@ -189,9 +234,12 @@ async function renderLawmakers() {
   const stateVal = document.getElementById("filter-state-select")?.value || "ALL";
   const partyVal = document.getElementById("filter-party-select")?.value || "ALL";
   const caucusVal = document.getElementById("filter-caucus-select")?.value || "ALL";
+  const homeDelegationVal = document.getElementById("filter-home-delegation-select")?.value || "ALL";
   const tagVal = document.getElementById("filter-tag-select")?.value || "ALL";
   const statusVal = document.getElementById("filter-status-select")?.value || "ALL";
   const sortVal = document.getElementById("sort-select")?.value || "name";
+  const savedLocation = VotalumeAuth.getHomeLocation();
+  const activeJurisdiction = VotalumeData.getActiveJurisdiction();
 
   const tbody = document.getElementById("lawmakers-tbody");
   const countBadge = document.getElementById("results-count-badge");
@@ -213,7 +261,8 @@ async function renderLawmakers() {
     if (chamberVal === "HOUSE" && m.chamber !== "House" && !m.isChamberSwitcher) return false;
 
     // State
-    if (stateVal !== "ALL" && m.state !== stateVal) return false;
+    if (stateVal !== "ALL" && !memberBelongsToState(m.state, stateVal)) return false;
+    if (homeDelegationVal === "HOME" && !matchesSavedDelegation(m, savedLocation, activeJurisdiction)) return false;
 
     // Party
     if (partyVal !== "ALL" && partyLabel(m.party) !== partyVal) return false;

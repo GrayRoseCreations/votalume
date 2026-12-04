@@ -503,6 +503,114 @@
   margin: 0.75rem 0;
 }
 
+.vote-consequences {
+  margin: 0.9rem 0;
+}
+
+.vote-consequence-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.vote-consequence-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--color-border-dark);
+  border-radius: var(--radius-md);
+  background: #FFFFFF;
+}
+
+.vote-consequence-card h3 {
+  margin: 0 0 0.45rem;
+  font-size: 1.05rem;
+}
+
+.vote-consequence-card p {
+  margin: 0;
+  color: #1E293B;
+  font-size: 1rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.vote-consequence-yes {
+  border-top: 4px solid #166534;
+}
+
+.vote-consequence-yes h3 {
+  color: #14532D;
+}
+
+.vote-consequence-no {
+  border-top: 4px solid #9F1239;
+}
+
+.vote-consequence-no h3 {
+  color: #881337;
+}
+
+.vote-position-notes {
+  margin: 0.5rem 0 0.9rem;
+  padding-left: 1.4rem;
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.personal-impact-callout {
+  margin: 0.75rem 0;
+  padding: 1rem;
+  border: 1px solid #94A3B8;
+  border-left: 4px solid #1D4ED8;
+  border-radius: var(--radius-md);
+  background: #F8FAFC;
+}
+
+.personal-impact-callout h3 {
+  margin: 0 0 0.6rem;
+  color: #1E3A8A;
+  font-size: 1.05rem;
+}
+
+.impact-audience {
+  margin: 0.5rem 0;
+  color: #1E293B;
+}
+
+.impact-list {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.impact-list li {
+  padding-left: 0.15rem;
+  color: #1E293B;
+  line-height: 1.5;
+}
+
+.impact-list li > strong {
+  display: block;
+  color: #0F172A;
+}
+
+.impact-list li > span {
+  overflow-wrap: anywhere;
+}
+
+.impact-figure {
+  color: #7C2D12;
+  font-weight: 800;
+}
+
+.procedural-vote-badge {
+  display: inline-flex;
+  margin: 0.1rem 0 0.55rem;
+  padding: 0.35rem 0.65rem;
+  font-weight: 700;
+}
+
 .kitchen-table-badge {
   white-space: normal;
   font-size: 1rem;
@@ -905,6 +1013,167 @@
   color: #CBD5E1;
   line-height: 1.6;
   margin-bottom: 2rem;
+}
+
+.delegation-quick-finder {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: var(--radius-lg);
+  background: #FFFFFF;
+  color: #0F172A;
+  box-shadow: var(--shadow-md);
+}
+
+.delegation-quick-finder h2 {
+  margin: 0 0 0.25rem;
+  color: #0F172A;
+  font-size: 1.15rem;
+}
+
+.delegation-quick-finder > p {
+  margin: 0 0 0.8rem;
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.delegation-quick-finder .form-label {
+  color: #1E293B;
+  font-size: 1rem;
+}
+
+.delegation-quick-finder .form-input,
+.delegation-quick-finder .form-select {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.delegation-quick-form {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.7fr) minmax(145px, 1fr) minmax(165px, 1.1fr) auto;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.quick-finder-extra-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+.quick-finder-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.quick-finder-clear {
+  min-height: 42px;
+  color: #1E3A8A;
+  background: #FFFFFF;
+  border: 1px solid #64748B;
+}
+
+.quick-finder-feedback {
+  margin: 0.65rem 0 0;
+  color: #334155;
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
+.quick-finder-output {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid #CBD5E1;
+}
+
+.quick-finder-output[hidden],
+.quick-finder-clear[hidden],
+.quick-finder-ohio-fields[hidden] {
+  display: none;
+}
+
+.quick-finder-output h3 {
+  margin: 0;
+  color: #0F172A;
+  font-size: 1.05rem;
+}
+
+.quick-finder-output .delegation-grid {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.zip-district-picker,
+.ohio-delegation-prompt {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid #CBD5E1;
+  border-radius: var(--radius-md);
+  background: #F8FAFC;
+}
+
+.zip-district-picker[hidden],
+.ohio-delegation-prompt[hidden],
+[data-finder-ohio-output][hidden] {
+  display: none;
+}
+
+.zip-district-picker h4,
+.ohio-delegation-prompt h4 {
+  margin: 0 0 0.4rem;
+  color: #0F172A;
+}
+
+.zip-district-picker p,
+.ohio-delegation-prompt p {
+  margin: 0 0 0.75rem;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.zip-district-candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem;
+}
+
+.zip-district-option {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #64748B;
+  border-radius: var(--radius-md);
+  color: #0F172A;
+  background: #FFFFFF;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.zip-district-option:hover,
+.zip-district-option:focus-visible {
+  border-color: #1D4ED8;
+  background: #EFF6FF;
+}
+
+.zip-district-option strong,
+.zip-district-option span {
+  display: block;
+}
+
+.zip-district-option span {
+  margin-top: 0.2rem;
+  color: #334155;
+}
+
+.lawmakers-quick-finder {
+  margin-bottom: 1.5rem;
 }
 
 /* Global Search & Finder Box */
@@ -1685,6 +1954,14 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1rem;
+}
+
+.quiz-match-bars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2rem;
+  max-width: 600px;
+  margin: 0 auto 2rem;
 }
 
 .quiz-container .badge,

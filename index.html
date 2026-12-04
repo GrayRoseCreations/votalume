@@ -111,6 +111,82 @@
             No political spin. No confusing jargon. Check what Congress passed, how it affects your wallet, and whether your lawmakers voted for what matters to your family.
           </p>
           <a href="donate.html" class="btn btn-primary">Support Votalume / Donate</a>
+          <section id="home-delegation-finder" class="delegation-quick-finder" aria-labelledby="home-delegation-heading">
+            <h2 id="home-delegation-heading">Find My Delegation</h2>
+            <p>Enter a 5-digit ZIP Code or select your state and district. ZIP lookups use a local Census crosswalk; ZIP areas can touch more than one district.</p>
+            <form data-finder-form>
+              <div class="delegation-quick-form">
+                <div class="form-group">
+                  <label for="home-finder-zip" class="form-label">ZIP Code</label>
+                  <input id="home-finder-zip" data-finder-zip class="form-input" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="[0-9]{5}" placeholder="5 digits" />
+                </div>
+                <div class="form-group">
+                  <label for="home-finder-state" class="form-label">State</label>
+                  <select id="home-finder-state" data-finder-state class="form-select" required>
+                    <option value="">Select a state</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="home-finder-federal-district" class="form-label">Congressional District</label>
+                  <select id="home-finder-federal-district" data-finder-federal-district class="form-select">
+                    <option value="">Select a state first</option>
+                  </select>
+                </div>
+                <div class="quick-finder-actions">
+                  <button type="submit" class="btn btn-primary">Find Lawmakers</button>
+                  <button type="button" data-finder-clear class="btn quick-finder-clear" hidden>Change ZIP / Clear</button>
+                </div>
+              </div>
+              <div class="quick-finder-extra-fields">
+                <div class="form-group">
+                  <label for="home-finder-date" class="form-label">Look up for a vote date (optional)</label>
+                  <input id="home-finder-date" data-finder-date class="form-input" type="date" min="1999-01-03" />
+                </div>
+                <div class="form-group">
+                  <label for="home-finder-era" class="form-label">Congressional map</label>
+                  <select id="home-finder-era" data-finder-era class="form-select">
+                    <option value="119" selected>119th Congress (current)</option>
+                    <option value="120">120th Congress (2027–2029)</option>
+                  </select>
+                </div>
+                <div data-finder-ohio-fields class="quick-finder-extra-fields quick-finder-ohio-fields" hidden>
+                  <div class="form-group">
+                    <label for="home-finder-ohio-house" class="form-label">Ohio House District</label>
+                    <select id="home-finder-ohio-house" data-finder-ohio-house class="form-select">
+                      <option value="">Choose district</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="home-finder-ohio-senate" class="form-label">Ohio Senate District</label>
+                    <select id="home-finder-ohio-senate" data-finder-ohio-senate class="form-select">
+                      <option value="">Choose district</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+            </form>
+            <p data-finder-feedback class="quick-finder-feedback" role="status" aria-live="polite"></p>
+            <div data-finder-output class="quick-finder-output" hidden>
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:.75rem;flex-wrap:wrap;margin-bottom:.75rem;">
+                <h3 data-finder-output-title></h3>
+                <span data-finder-saved-label class="badge badge-neutral">Saved on this device</span>
+              </div>
+              <div data-finder-output-grid class="delegation-grid"></div>
+              <section data-finder-district-picker class="zip-district-picker" aria-labelledby="home-finder-district-heading" hidden>
+                <h4 id="home-finder-district-heading">Confirm your Congressional District</h4>
+                <p>This ZIP Code overlaps multiple districts. Choose the district where you live.</p>
+                <div data-finder-candidates class="zip-district-candidates"></div>
+              </section>
+              <section data-finder-ohio-prompt class="ohio-delegation-prompt" hidden>
+                <p>Ohio state lawmakers are separate from Congress. Choose Ohio House and Senate districts below to see them.</p>
+                <button type="button" data-finder-ohio-switch class="btn btn-secondary btn-sm">View Ohio State Lawmakers</button>
+                <div data-finder-ohio-output hidden>
+                  <h4>Ohio State Delegation</h4>
+                  <div data-finder-ohio-output-grid class="delegation-grid"></div>
+                </div>
+              </section>
+            </div>
+          </section>
         </div>
       </section>
 
@@ -156,55 +232,9 @@
         </div>
       </section>
 
-      <!-- Finder & Global Search Box -->
-      <section class="finder-card" aria-label="Congressional Search & District Finder">
-        <div class="finder-tabs" role="tablist">
-          <button id="tab-btn-district" class="finder-tab-btn active" role="tab" aria-selected="true">Find My Delegation (State & District)</button>
-          <button id="tab-btn-search" class="finder-tab-btn" role="tab" aria-selected="false">Instant Global Search</button>
-        </div>
-
-        <!-- Panel 1: State & District Finder -->
-        <div id="panel-district" class="finder-panel" role="tabpanel">
-          <form id="home-district-form" class="district-finder-form">
-            <div class="form-group">
-              <label for="finder-state-select" class="form-label">State</label>
-              <select id="finder-state-select" class="form-select" required>
-                <option value="">Select your State</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="finder-district-select" class="form-label">Congressional District</label>
-              <select id="finder-district-select" class="form-select" disabled>
-                <option value="">Select a State first</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Congressional District Map</label>
-              <select id="finder-era-select" class="form-select">
-                <option value="119th">119th Congress (Current 2025–2026)</option>
-                <option value="120th">120th Congress (Post-Jan 2027 Redistricting)</option>
-              </select>
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="height: 42px;">Look Up Lawmakers</button>
-          </form>
-
-          <!-- Delegation Output Container -->
-          <div id="delegation-output" class="delegation-results-container" style="display: none;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-              <h3 style="font-size: 1.15rem; margin: 0;">Your Federal Representation</h3>
-              <span id="delegation-context-label" class="badge badge-neutral"></span>
-            </div>
-            <div id="delegation-grid" class="delegation-grid">
-              <!-- Rendered via JS -->
-            </div>
-          </div>
-        </div>
-
-        <!-- Panel 2: Instant Global Search -->
-        <div id="panel-search" class="finder-panel" role="tabpanel" style="display: none;">
+      <!-- Instant Global Search -->
+      <section class="finder-card" aria-label="Instant Global Search">
+        <h2>Instant Global Search</h2>
           <div class="search-input-group">
             <svg class="search-icon-inside" viewBox="0 0 24 24">
               <path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
@@ -215,7 +245,6 @@
           <div style="font-size: 0.8rem; color: var(--color-text-muted); margin-top: 0.75rem;">
             Quick searches: <a href="member.html?id=B001299" class="no-underline"><span class="tag-pill">Jim Banks (Chamber Switch)</span></a> <a href="member.html?id=S001150" class="no-underline"><span class="tag-pill">Adam Schiff</span></a> <a href="bill.html?id=H-119-01-084" class="no-underline"><span class="tag-pill">H.R. 1 Lower Energy Costs</span></a> <a href="parties.html" class="no-underline"><span class="tag-pill">Party Unity Gauges</span></a>
           </div>
-        </div>
       </section>
 
       <!-- Featured Legislative Highlights -->
@@ -230,7 +259,7 @@
           <a href="lawmakers.html" class="btn btn-secondary btn-sm">View All Lawmakers →</a>
         </div>
 
-        <div id="featured-lawmakers-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem;">
+        <div id="featured-lawmakers-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1.5rem;">
           <!-- Populated via JS -->
         </div>
       </section>
@@ -247,7 +276,7 @@
           <a href="bills.html" class="btn btn-secondary btn-sm">Explore All Bills →</a>
         </div>
 
-        <div id="featured-bills-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1.5rem;">
+        <div id="featured-bills-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 1.5rem;">
           <!-- Populated via JS -->
         </div>
       </section>
@@ -403,6 +432,7 @@
   <script src="js/auth.js"></script>
   <script src="js/charts.js"></script>
   <script src="js/ui.js"></script>
+  <script src="js/delegation-finder.js"></script>
   <script src="js/index-page.js"></script>
   <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script><script type='text/javascript'>kofiwidget2.init('Support me on Ko-fi', '#72a4f2', 'C8M02B83R2');kofiwidget2.draw();</script>
 </body>
