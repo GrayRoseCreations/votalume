@@ -7,6 +7,7 @@
 const VotalumeUI = (function() {
   function initCommon() {
     setupMobileNav();
+    setupJurisdictionSelector();
     setupGlobalSearch();
     setupAuthModal();
     setupCacheNoticeListener();
@@ -15,6 +16,81 @@ const VotalumeUI = (function() {
     setupGlobalSupportActions();
     setupDiscrepancyModal();
     setupLiveDataRefresh();
+  }
+
+  function setupJurisdictionSelector() {
+    const actions = document.querySelector(".header-actions");
+    const config = window.VOTALUME_CONFIG;
+    const data = window.VotalumeData;
+    if (!actions || !config?.JURISDICTIONS || !data?.getActiveJurisdiction) return;
+
+    let wrapper = actions.querySelector(".jurisdiction-switcher");
+    if (!wrapper) {
+      wrapper = document.createElement("div");
+      wrapper.className = "jurisdiction-switcher";
+      wrapper.innerHTML = '<select id="jurisdiction-select" class="form-select" aria-label="Choose jurisdiction"></select>';
+      actions.prepend(wrapper);
+    }
+
+    const select = wrapper.querySelector("select");
+    const jurisdictions = [
+      { key: "federal", ...config.JURISDICTIONS.federal },
+      ...Object.values(config.JURISDICTIONS.states).map((state) => ({
+        key: `state:${state.code}`,
+        ...state
+      }))
+    ];
+    select.replaceChildren(...jurisdictions.map((jurisdiction) => {
+      const option = document.createElement("option");
+      option.value = jurisdiction.key;
+      option.textContent = jurisdiction.label;
+      return option;
+    }));
+
+    const governorLink = document.querySelector(".primary-nav .governor-actions-nav");
+    if (!governorLink) {
+      const link = document.createElement("a");
+      link.href = "bills.html#governor-actions";
+      link.className = "nav-link governor-actions-nav";
+      link.textContent = "Governor Actions";
+      document.querySelector(".primary-nav")?.appendChild(link);
+    }
+
+    const sync = (jurisdiction) => {
+      select.value = jurisdiction.key;
+      const isState = jurisdiction.type === "state";
+      const notice = document.querySelector(".top-notice-text > span:last-child");
+      if (notice) notice.textContent = isState
+        ? `Nonpartisan State Legislative Reference • ${jurisdiction.label}`
+        : "Nonpartisan Civic Legislative Reference • United States Congress";
+      const govNav = document.querySelector(".governor-actions-nav");
+      if (govNav) govNav.hidden = !isState;
+    };
+
+    sync(data.getActiveJurisdiction());
+    select.addEventListener("change", async () => {
+      select.disabled = true;
+      const jurisdictionChange = data.setJurisdiction(select.value);
+      sync(data.getActiveJurisdiction());
+      document.body.classList.add("jurisdiction-loading");
+      const notice = document.querySelector(".top-notice-text > span:last-child");
+      if (notice) notice.textContent = `Loading ${data.getActiveJurisdiction().label} data...`;
+      try {
+        await jurisdictionChange;
+      } catch (error) {
+        console.error("[Votalume] Could not change jurisdiction:", error);
+        select.value = data.getActiveJurisdiction().key;
+        sync(data.getActiveJurisdiction());
+        document.body.classList.remove("jurisdiction-loading");
+      } finally {
+        select.disabled = false;
+      }
+    });
+    window.addEventListener("votalume:jurisdiction-changed", (event) => {
+      sync(event.detail?.jurisdiction || data.getActiveJurisdiction());
+      document.body.classList.remove("jurisdiction-loading");
+      window.dispatchEvent(new CustomEvent("votalume:data-refreshed"));
+    });
   }
 
   function setupPlainEnglishNavigation() {
@@ -39,6 +115,18 @@ const VotalumeUI = (function() {
   function setupGlobalSupportActions() {
     const config = window.VOTALUME_CONFIG || {};
     const nav = document.querySelector(".primary-nav");
+    if (nav && !nav.querySelector('a[href="schedule.html"]')) {
+      const scheduleLink = document.createElement("a");
+      scheduleLink.href = "schedule.html";
+      scheduleLink.className = "nav-link";
+      scheduleLink.textContent = "Update Schedule";
+      if ((window.location.pathname.split("/").pop() || "index.html") === "schedule.html") {
+        scheduleLink.classList.add("active");
+      }
+      const guideLink = nav.querySelector('a[href="guide.html"]');
+      if (guideLink) guideLink.insertAdjacentElement("afterend", scheduleLink);
+      else nav.appendChild(scheduleLink);
+    }
     if (nav && !nav.querySelector('a[href="donate.html"]')) {
       const supportLink = document.createElement("a");
       supportLink.href = "donate.html";
@@ -50,6 +138,12 @@ const VotalumeUI = (function() {
     }
 
     const footer = document.querySelector(".site-footer");
+    const footerLinks = footer?.querySelector(".footer-col ul");
+    if (footerLinks && !footerLinks.querySelector('a[href="schedule.html"]')) {
+      const scheduleItem = document.createElement("li");
+      scheduleItem.innerHTML = '<a href="schedule.html">How It Works &amp; Update Schedule</a>';
+      footerLinks.appendChild(scheduleItem);
+    }
     const reportButton = footer?.querySelector(".trigger-discrepancy-modal");
     if (footer && reportButton && !footer.querySelector("#footer-core-actions")) {
       const actions = document.createElement("div");
@@ -129,13 +223,19 @@ const VotalumeUI = (function() {
 
     window.addEventListener("votalume:cache-status", (e) => {
       const isCached = e.detail?.isCached;
+      const jurisdiction = e.detail?.jurisdiction || "federal";
+      const isState = jurisdiction.startsWith("state:");
       updateTagTaxonomyLabels();
       if (banner) {
         banner.style.display = "flex";
         banner.querySelector("span:last-child")?.replaceChildren(document.createTextNode(
           isCached
-            ? "Showing cached civic database. Master Google Sheet sync in progress."
-            : "Live Civic Database Connected • Official Congressional Records"
+            ? isState
+              ? "State workbook data is unavailable or still syncing. Federal records are not shown in its place."
+              : "Showing cached civic database. Master Google Sheet sync in progress."
+            : isState
+              ? "Live State Database Connected • Official Ohio Legislative Records"
+              : "Live Civic Database Connected • Official Congressional Records"
         ));
       }
       if (liveBadge) {
@@ -826,7 +926,45 @@ const VotalumeUI = (function() {
     return { label: value || "Not recorded", badgeClass: "badge-neutral" };
   }
 
+  function hasDisplayValue(value) {
+    const text = String(value ?? "").trim();
+    return Boolean(text) &&
+      !/^(?:not enough votes yet|not available|n\/a|(?:pending|awaiting)\b.*\bbackfill\b|backfill pending)$/i.test(text);
+  }
+
+  function renderOfficialRollCallLink(bill) {
+    const rawUrl = String(bill?.Roll_Call_Source_URL || "").trim();
+    if (!rawUrl) return "";
+    try {
+      const url = new URL(rawUrl);
+      if (!["http:", "https:"].includes(url.protocol) || !/(^|\.)gov$/i.test(url.hostname)) return "";
+      return `<a href="${escapeHtml(url.href)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary official-roll-call-link">Official Roll Call (.gov) ↗</a>`;
+    } catch (error) {
+      return "";
+    }
+  }
+
+  function renderMemberAccountability(member) {
+    const partyLine = String(member?.Party_Line_Lockstep_Pct || member?.partyLineLockstepPct || "").trim();
+    const attendance = String(member?.Attendance_Rate_Pct || member?.attendanceRatePct || "").trim();
+    const missedVotes = String(member?.Key_Missed_Votes || member?.keyMissedVotes || "").trim();
+    const stats = [
+      hasDisplayValue(partyLine) ? `<span class="member-stat-pill">Votes With Party: ${escapeHtml(partyLine)}</span>` : "",
+      hasDisplayValue(attendance) ? `<span class="member-stat-pill">Vote Attendance: ${escapeHtml(attendance)}</span>` : ""
+    ].filter(Boolean).join("");
+    const missedItems = hasDisplayValue(missedVotes)
+      ? missedVotes.split(/[;\n|]+/).map((value) => value.trim()).filter(hasDisplayValue)
+      : [];
+    const missedMarkup = missedItems.length
+      ? `<div class="key-missed-votes"><strong>Key Missed Votes</strong><ul>${missedItems.map((vote) => `<li>${escapeHtml(vote)}</li>`).join("")}</ul></div>`
+      : "";
+    return stats || missedMarkup
+      ? `<div class="member-accountability">${stats}${missedMarkup}</div>`
+      : "";
+  }
+
   function renderBillCardDetails(bill, voteCounts, includeTags = true) {
+    const stateMode = window.VotalumeData?.getActiveJurisdiction?.().type === "state";
     const yes = Number(voteCounts?.yes) || 0;
     const no = Number(voteCounts?.no) || 0;
     const present = Number(voteCounts?.present) || 0;
@@ -839,6 +977,20 @@ const VotalumeUI = (function() {
       return `<span class="tag-pill">${escapeHtml(label)}</span>`;
     }).join("");
     const voteSummary = bill.Plain_Vote_Summary || "Vote summary not available.";
+    const recordedVotes = yes + no + present + didntVote;
+    const stateWithoutRollCall = stateMode && recordedVotes === 0;
+    const votePanel = stateWithoutRollCall
+      ? `<div class="state-rollcall-note"><strong>Recorded vote summary</strong><p>${escapeHtml(hasDisplayValue(bill.Plain_Vote_Summary) ? bill.Plain_Vote_Summary : "Individual roll-call data is not available yet.")}</p></div>`
+      : `
+      <div class="vote-count-panel" style="margin:1rem 0 0.75rem;background:#F8FAFC;border:1px solid var(--color-border);padding:0.85rem 1rem;border-radius:4px;">
+        <div style="display:flex;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;font-size:0.9rem;font-weight:600;margin-bottom:0.5rem;">
+          <strong style="color:#15803D">Yes: ${yes}</strong><strong style="color:#B91C1C">No: ${no}</strong>${present > 0 ? `<span class="vote-count-present" tabindex="0" title="Showed up on the floor, officially abstained from voting Yes or No." aria-label="Present (Abstained): ${present}. Showed up on the floor, officially abstained from voting Yes or No.">Present (Abstained): ${present}</span>` : ""}<span>Absent (Didn't Vote): ${didntVote}</span>
+        </div>
+        <div role="img" aria-label="Vote counts: ${yes} yes, ${no} no, ${present} present (abstained), ${didntVote} absent (didn't vote)" style="height:10px;background:#E2E8F0;overflow:hidden;display:flex;border-radius:2px;">
+          <span style="width:${yes / total * 100}%;background:#15803D"></span><span style="width:${no / total * 100}%;background:#B91C1C"></span>${present > 0 ? `<span style="width:${present / total * 100}%;background:#D97706"></span>` : ""}<span style="width:${didntVote / total * 100}%;background:#64748B"></span>
+        </div>
+        <p style="margin:0.65rem 0 0;color:var(--color-text-secondary);font-size:0.9rem;line-height:1.5;">${escapeHtml(voteSummary)}</p>
+      </div>`;
     const voteMeaning = [
       ["Yes", bill.Vote_Yes_Means],
       ["No", bill.Vote_No_Means],
@@ -850,30 +1002,49 @@ const VotalumeUI = (function() {
       ["What you gain", bill.What_You_Gain],
       ["What you may lose or pay", bill.What_You_Lose_Or_Pay]
     ];
+    const visibleVoteMeaning = stateMode ? voteMeaning.filter(([, text]) => hasDisplayValue(text)) : voteMeaning;
+    const visibleImpact = stateMode ? impact.filter(([, text]) => hasDisplayValue(text)) : impact;
+    const kitchenTableTag = String(bill.Kitchen_Table_Tag || "").trim();
+    const supportersSay = String(bill.Supporters_Say || "").trim();
+    const criticsSay = String(bill.Critics_Say || "").trim();
+    const donorContextNote = String(bill.Donor_Context_Note || "").trim();
+    const kitchenTableMarkup = kitchenTableTag
+      && hasDisplayValue(kitchenTableTag)
+      ? `<span class="badge badge-neutral kitchen-table-badge">Kitchen Table: ${escapeHtml(kitchenTableTag)}</span>`
+      : "";
+    const perspectiveCount = Number(hasDisplayValue(supportersSay)) + Number(hasDisplayValue(criticsSay));
+    const balancedSummary = perspectiveCount
+      ? `<section class="supporters-critics-box${perspectiveCount === 1 ? " single-perspective" : ""}" aria-label="Different views of this bill">
+          ${hasDisplayValue(supportersSay) ? `<div><h3>Supporters Say</h3><p>${escapeHtml(supportersSay)}</p></div>` : ""}
+          ${hasDisplayValue(criticsSay) ? `<div><h3>Critics Say</h3><p>${escapeHtml(criticsSay)}</p></div>` : ""}
+        </section>`
+      : "";
+    const donorContext = hasDisplayValue(donorContextNote)
+      ? `<aside class="donor-context-callout">
+          <strong>Campaign Finance Context</strong>
+          <p>${escapeHtml(donorContextNote)}</p>
+          <p class="donor-context-disclaimer">This is educational context only. A financial connection does not show that it caused a vote.</p>
+        </aside>`
+      : "";
 
     return `
-      <div class="vote-count-panel" style="margin:1rem 0 0.75rem;background:#F8FAFC;border:1px solid var(--color-border);padding:0.85rem 1rem;border-radius:4px;">
-        <div style="display:flex;justify-content:space-between;gap:0.75rem;flex-wrap:wrap;font-size:0.9rem;font-weight:600;margin-bottom:0.5rem;">
-          <strong style="color:#15803D">Yes: ${yes}</strong><strong style="color:#B91C1C">No: ${no}</strong>${present > 0 ? `<span class="vote-count-present" tabindex="0" title="Showed up on the floor, officially abstained from voting Yes or No." aria-label="Present (Abstained): ${present}. Showed up on the floor, officially abstained from voting Yes or No.">Present (Abstained): ${present}</span>` : ""}<span>Absent (Didn't Vote): ${didntVote}</span>
-        </div>
-        <div role="img" aria-label="Vote counts: ${yes} yes, ${no} no, ${present} present (abstained), ${didntVote} absent (didn't vote)" style="height:10px;background:#E2E8F0;overflow:hidden;display:flex;border-radius:2px;">
-          <span style="width:${yes / total * 100}%;background:#15803D"></span><span style="width:${no / total * 100}%;background:#B91C1C"></span>${present > 0 ? `<span style="width:${present / total * 100}%;background:#D97706"></span>` : ""}<span style="width:${didntVote / total * 100}%;background:#64748B"></span>
-        </div>
-        <p style="margin:0.65rem 0 0;color:var(--color-text-secondary);font-size:0.9rem;line-height:1.5;">${escapeHtml(voteSummary)}</p>
-      </div>
-      <section aria-label="What a vote means" style="margin:0.75rem 0;">
+      ${kitchenTableMarkup ? `<div class="bill-kitchen-tag-row">${kitchenTableMarkup}</div>` : ""}
+      ${balancedSummary}
+      ${votePanel}
+      ${visibleVoteMeaning.length ? `<section aria-label="What a vote means" style="margin:0.75rem 0;">
         <h3 class="plain-label-main" style="margin:0 0 0.4rem;">What a Vote Means</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.6rem;">
-        ${voteMeaning.map(([label, text]) => `<div style="padding:0.65rem;border-left:3px solid var(--color-border);background:#FAFAFA;"><strong>${label}</strong><div style="font-size:0.9rem;color:var(--color-text-secondary);margin-top:0.2rem;">${escapeHtml(text || "Not available")}</div></div>`).join("")}
+        ${visibleVoteMeaning.map(([label, text]) => `<div style="padding:0.65rem;border-left:3px solid var(--color-border);background:#FAFAFA;"><strong>${label}</strong><div style="font-size:0.9rem;color:var(--color-text-secondary);margin-top:0.2rem;">${escapeHtml(text || "Not available")}</div></div>`).join("")}
         </div>
-      </section>
-      <section aria-label="How it affects me" style="padding:0.8rem;border:1px solid var(--color-border);margin:0.75rem 0;background:#FFF;">
+      </section>` : ""}
+      ${visibleImpact.length ? `<section aria-label="How it affects me" style="padding:0.8rem;border:1px solid var(--color-border);margin:0.75rem 0;background:#FFF;">
         <h3 style="font-size:1rem;margin:0 0 0.4rem;">How It Affects Me</h3>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0.55rem;">
-          ${impact.map(([label, text]) => `<div><strong style="font-size:0.85rem;">${label}</strong><div style="font-size:0.9rem;color:var(--color-text-secondary);">${escapeHtml(text || "Not available")}</div></div>`).join("")}
+          ${visibleImpact.map(([label, text]) => `<div><strong style="font-size:0.85rem;">${label}</strong><div style="font-size:0.9rem;color:var(--color-text-secondary);">${escapeHtml(text || "Not available")}</div></div>`).join("")}
         </div>
-      </section>
+      </section>` : ""}
       ${includeTags && tagMarkup ? `<div style="display:flex;gap:0.35rem;flex-wrap:wrap;margin:0.75rem 0 1rem;">${tagMarkup}</div>` : ""}
+      ${donorContext}
     `;
   }
 
@@ -885,6 +1056,9 @@ const VotalumeUI = (function() {
     handlePortraitError,
     getSilhouetteSVG,
     escapeHtml,
+    hasDisplayValue,
+    renderOfficialRollCallLink,
+    renderMemberAccountability,
     renderBillCardDetails,
     updateTagTaxonomyLabels,
     populateActiveTagFilter

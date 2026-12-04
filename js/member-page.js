@@ -51,6 +51,8 @@ async function loadAndRenderMember(memberId) {
       careerBanner.textContent = profile.careerTitle;
     }
   }
+  const accountabilityHeader = document.getElementById("member-accountability-header");
+  if (accountabilityHeader) accountabilityHeader.innerHTML = VotalumeUI.renderMemberAccountability(profile);
 
   // Party Badge
   const partyBadge = document.getElementById("member-party-badge");
@@ -70,10 +72,16 @@ async function loadAndRenderMember(memberId) {
 
   // External Links
   const bioguideBtn = document.getElementById("btn-bioguide-link");
-  if (bioguideBtn) bioguideBtn.href = profile.bioguideUrl;
+  if (bioguideBtn) {
+    bioguideBtn.href = profile.bioguideUrl || "#";
+    bioguideBtn.hidden = !profile.bioguideUrl;
+  }
 
   const officialGovBtn = document.getElementById("btn-official-website");
-  if (officialGovBtn) officialGovBtn.href = profile.officialWebsiteUrl;
+  if (officialGovBtn) {
+    officialGovBtn.href = profile.officialWebsiteUrl || "#";
+    officialGovBtn.hidden = !profile.officialWebsiteUrl;
+  }
 
   // Seat Safety vs. Independence
   document.getElementById("member-district-lean").textContent = profile.districtLean;

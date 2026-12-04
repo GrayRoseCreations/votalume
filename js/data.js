@@ -5,11 +5,14 @@
  */
 
 const VotalumeData = (function() {
-  const CACHE_PREFIX = "votalume_cache_v2_";
+  const CACHE_PREFIX = "votalume_cache_v3_";
+  const PREVIOUS_CACHE_PREFIX = "votalume_cache_v2_";
   const inFlightTabs = new Map();
   const loadedTabs = new Set();
   const loadedAt = new Map();
   let tagsByRollCallCache = null;
+  const jurisdictionStores = new Map();
+  const fetchErrors = new Map();
   const sectorTagRules = [
     { pattern: /\b(?:oil|gas|fossil fuel|energy|electric utilities)\b/i, tags: ["[Energy: Fossil Fuel / Domestic Production]", "[Energy: Renewable / Climate Regulation]"] },
     { pattern: /\b(?:health|healthcare|pharma|pharmaceuticals?|hospitals?|nursing homes?|medical)\b/i, tags: ["[Health: Medicare / Medicaid]", "[Health: Prescription Drug Pricing]", "[Health: Insurance / ACA]"] },
@@ -23,25 +26,83 @@ const VotalumeData = (function() {
     fec: "Aggregated Federal Election Commission (FEC) campaign finance data is displayed strictly for non-commercial civic reference and may not be used to solicit contributions or for any commercial purpose."
   };
 
-  // In-memory data store for the active session
-  const store = {
-    Bills_Summary: [],
-    House_Summary: [],
-    Senate_Summary: [],
-    Party_Comparison: [],
-    Voting_Trends: [],
-    Accountability_Extras: [],
-    Tag_Definitions: [],
-    Quiz_Question_Bank: [],
-    Quiz_Benchmarks: [],
-    Backfill_Queue: [],
-    Site_Metadata: {},
-    House_Votes_Log: null,
-    Senate_Votes_Log: null,
-    Change_Control_And_Health: []
-  };
+  function createStore() {
+    return {
+      Bills_Summary: [],
+      House_Summary: [],
+      Senate_Summary: [],
+      Party_Comparison: [],
+      Governor_Actions: [],
+      Update_Schedule_Live: [],
+      Voting_Trends: [],
+      Accountability_Extras: [],
+      Tag_Definitions: [],
+      Quiz_Question_Bank: [],
+      Quiz_Benchmarks: [],
+      Backfill_Queue: [],
+      Site_Metadata: {},
+      House_Votes_Log: null,
+      Senate_Votes_Log: null,
+      Change_Control_And_Health: []
+    };
+  }
 
+  function isKnownJurisdiction(key) {
+    if (key === "federal") return true;
+    const stateCode = String(key || "").match(/^state:(.+)$/i)?.[1]?.toUpperCase();
+    return Boolean(stateCode && window.VOTALUME_CONFIG?.JURISDICTIONS?.states?.[stateCode]);
+  }
+
+  function getStoredJurisdiction() {
+    try {
+      const saved = localStorage.getItem("votalume_active_jurisdiction");
+      return isKnownJurisdiction(saved) ? saved : "federal";
+    } catch (error) {
+      return "federal";
+    }
+  }
+
+  function getStoreForJurisdiction(jurisdictionKey) {
+    if (!jurisdictionStores.has(jurisdictionKey)) {
+      jurisdictionStores.set(jurisdictionKey, createStore());
+    }
+    return jurisdictionStores.get(jurisdictionKey);
+  }
+
+  let activeJurisdictionKey = getStoredJurisdiction();
+  let store = getStoreForJurisdiction(activeJurisdictionKey);
   let isUsingCachedFallback = false;
+
+  function isStateJurisdiction(jurisdictionKey = activeJurisdictionKey) {
+    return jurisdictionKey !== "federal";
+  }
+
+  function getTabConfiguration(tabKey, jurisdictionKey = activeJurisdictionKey) {
+    if (!isStateJurisdiction(jurisdictionKey)) return window.VOTALUME_CONFIG.TABS[tabKey] || null;
+    const stateCode = String(jurisdictionKey).replace(/^state:/i, "").toUpperCase();
+    return window.VOTALUME_CONFIG.JURISDICTIONS.states[stateCode]?.tabs?.[tabKey] || null;
+  }
+
+  function getTabCollection(jurisdictionKey = activeJurisdictionKey) {
+    if (!isStateJurisdiction(jurisdictionKey)) return window.VOTALUME_CONFIG.TABS;
+    const stateCode = String(jurisdictionKey).replace(/^state:/i, "").toUpperCase();
+    return window.VOTALUME_CONFIG.JURISDICTIONS.states[stateCode]?.tabs || {};
+  }
+
+  function scopedTabName(tabName, jurisdictionKey = activeJurisdictionKey) {
+    return `${jurisdictionKey}:${tabName}`;
+  }
+
+  function getStorageKey(tabName, jurisdictionKey = activeJurisdictionKey) {
+    return jurisdictionKey === "federal"
+      ? CACHE_PREFIX + tabName
+      : `${CACHE_PREFIX}${jurisdictionKey.replace("state:", "state_")}_${tabName}`;
+  }
+
+  function getCurrentFetchErrors() {
+    const prefix = `${activeJurisdictionKey}:`;
+    return [...fetchErrors.keys()].filter((key) => key.startsWith(prefix));
+  }
 
   function hasMetricValue(value) {
     return value !== undefined && value !== null && String(value).trim() !== "";
@@ -81,9 +142,9 @@ const VotalumeData = (function() {
     }
   }
 
-  function getCachedTab(tabName) {
+  function getCachedTab(tabName, jurisdictionKey = activeJurisdictionKey) {
     try {
-      const cached = sessionStorage.getItem(CACHE_PREFIX + tabName);
+      const cached = sessionStorage.getItem(getStorageKey(tabName, jurisdictionKey));
       if (!cached) return null;
       const parsed = JSON.parse(cached);
       const now = Date.now();
@@ -91,54 +152,137 @@ const VotalumeData = (function() {
       if (now - parsed.timestamp < ttlMs) {
         return parsed.data;
       }
-      sessionStorage.removeItem(CACHE_PREFIX + tabName);
+      sessionStorage.removeItem(getStorageKey(tabName, jurisdictionKey));
       return null;
     } catch (e) {
       return null;
     }
   }
 
-  function setCachedTab(tabName, data) {
+  function setCachedTab(tabName, data, jurisdictionKey = activeJurisdictionKey) {
     try {
       const payload = JSON.stringify({
         timestamp: Date.now(),
         data: data
       });
-      sessionStorage.setItem(CACHE_PREFIX + tabName, payload);
+      sessionStorage.setItem(getStorageKey(tabName, jurisdictionKey), payload);
     } catch (e) {
       console.warn("Storage quota exceeded, could not cache", tabName);
     }
   }
 
-  async function fetchTab(tabKey, forceRefresh = false, failOnFetchError = false) {
-    const tabConf = window.VOTALUME_CONFIG.TABS[tabKey];
-    if (!tabConf) throw new Error(`Unknown tabKey: ${tabKey}`);
-    const tabName = tabConf.name;
-
-    // Check memory first
-    const ttlMs = (window.VOTALUME_CONFIG?.CACHE_TTL_MINUTES || 15) * 60 * 1000;
-    if (!forceRefresh && loadedTabs.has(tabName) && Date.now() - (loadedAt.get(tabName) || 0) < ttlMs) {
-      return store[tabName];
+  function getRowValue(row, candidates) {
+    const normalized = new Map(Object.keys(row || {}).map((key) => [
+      key.toLowerCase().replace(/[^a-z0-9]/g, ""),
+      row[key]
+    ]));
+    for (const candidate of candidates) {
+      const value = normalized.get(candidate.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      if (value !== undefined && value !== null && String(value).trim() !== "") return value;
     }
-    if (!forceRefresh && loadedTabs.has(tabName)) loadedTabs.delete(tabName);
+    return "";
+  }
 
-    // Check cache
+  function hasStateTabShape(tabKey, rows) {
+    if (!rows.length) return true;
+    const availableFields = new Set(Object.keys(rows[0] || {}).map((key) =>
+      key.toLowerCase().replace(/[^a-z0-9]/g, "")
+    ));
+    const hasAny = (fields) => fields.some((field) =>
+      availableFields.has(field.toLowerCase().replace(/[^a-z0-9]/g, ""))
+    );
+    if (tabKey === "BILLS_SUMMARY") return hasAny(["Bill_ID", "Roll_Call_ID"]);
+    if (tabKey === "GOVERNOR_ACTIONS") {
+      return hasAny(["Action_ID"]) || (
+        hasAny(["Action_Type", "Veto_Type"]) &&
+        hasAny(["Action_Date", "Executive_Rationale_Summary", "Official_Source_URL"])
+      );
+    }
+    if (tabKey === "HOUSE_SUMMARY" || tabKey === "SENATE_SUMMARY") {
+      return hasAny(["Member_Name", "Legislator_Name", "Name"]);
+    }
+    if (tabKey === "PARTY_COMPARISON") return hasAny(["Party_Caucus", "Caucus", "Party"]);
+    return true;
+  }
+
+  function normalizeStateRows(tabKey, rows, jurisdictionKey) {
+    const stateCode = jurisdictionKey.replace(/^state:/i, "").toUpperCase();
+    return rows.map((row) => {
+      if (tabKey === "BILLS_SUMMARY") {
+        const billId = String(getRowValue(row, ["Bill_ID", "Roll_Call_ID", "Bill_Number"])).trim();
+        const chamberValue = String(getRowValue(row, ["Chamber"])).trim();
+        const chamber = /senate/i.test(chamberValue) ? "Senate"
+          : /house|representative/i.test(chamberValue) ? "House" : chamberValue;
+        return {
+          ...row,
+          Roll_Call_ID: billId,
+          Chamber: chamber,
+          Outcome: getRowValue(row, ["Vote_Result", "Outcome", "Result"]),
+          Result: getRowValue(row, ["Vote_Result", "Result", "Outcome"]),
+          Official_Bill_Link: getRowValue(row, ["Official_Bill_URL", "Official_Bill_Link"])
+        };
+      }
+      if (tabKey === "HOUSE_SUMMARY" || tabKey === "SENATE_SUMMARY") {
+        const name = String(getRowValue(row, ["Member_Name", "Legislator_Name", "Name"])).trim();
+        const chamber = tabKey === "HOUSE_SUMMARY" ? "House" : "Senate";
+        const idValue = getRowValue(row, ["Member_ID", "State_Legislator_ID", "Legislator_ID", "Ohio_Legislator_ID", "ID"]);
+        const fallbackId = `${stateCode}-${chamber}-${name}`.toUpperCase().replace(/[^A-Z0-9]+/g, "-");
+        return {
+          ...row,
+          Member_ID: String(idValue || fallbackId).trim().toUpperCase(),
+          Member_Name: name || String(idValue || "Lawmaker"),
+          Party: getRowValue(row, ["Party", "Political_Party", "Caucus", "Party_Caucus"]),
+          Caucus: getRowValue(row, ["Caucus", "Party_Caucus", "Party", "Political_Party"]),
+          State: getRowValue(row, ["State", "State_Code", "State_Abbreviation"]) || stateCode,
+          District: getRowValue(row, ["District", "District_Number"]),
+          Chamber: getRowValue(row, ["Chamber"]) || chamber
+        };
+      }
+      if (tabKey === "PARTY_COMPARISON") {
+        const chamberValue = String(getRowValue(row, ["Chamber", "Chamber_Scope"])).trim();
+        const chamber = /senate/i.test(chamberValue) ? "Senate"
+          : /house/i.test(chamberValue) ? "House"
+            : /both|combined/i.test(chamberValue) ? "Both" : chamberValue;
+        return {
+          ...row,
+          Party_Caucus: getRowValue(row, ["Party_Caucus", "Caucus", "Party"]),
+          Chamber: chamber
+        };
+      }
+      return { ...row };
+    });
+  }
+
+  async function fetchTab(tabKey, forceRefresh = false, failOnFetchError = false, jurisdictionKey = activeJurisdictionKey) {
+    const tabConf = getTabConfiguration(tabKey, jurisdictionKey);
+    if (!tabConf) {
+      if (isStateJurisdiction(jurisdictionKey)) return [];
+      throw new Error(`Unknown tabKey: ${tabKey}`);
+    }
+    const tabName = tabConf.name;
+    const scopedName = scopedTabName(tabName, jurisdictionKey);
+    const targetStore = getStoreForJurisdiction(jurisdictionKey);
+
+    const ttlMs = (window.VOTALUME_CONFIG?.CACHE_TTL_MINUTES || 15) * 60 * 1000;
+    if (!forceRefresh && loadedTabs.has(scopedName) && Date.now() - (loadedAt.get(scopedName) || 0) < ttlMs) {
+      return targetStore[tabName];
+    }
+    if (!forceRefresh && loadedTabs.has(scopedName)) loadedTabs.delete(scopedName);
+
     if (!forceRefresh) {
-      const cached = getCachedTab(tabName);
+      const cached = getCachedTab(tabName, jurisdictionKey);
       if (cached !== null) {
-        store[tabName] = cached;
-          tagsByRollCallCache = null;
-        loadedTabs.add(tabName);
-        loadedAt.set(tabName, Date.now());
+        targetStore[tabName] = cached;
+        tagsByRollCallCache = null;
+        loadedTabs.add(scopedName);
+        loadedAt.set(scopedName, Date.now());
         return cached;
       }
     }
 
-    // Fetch live CSV
-    const url = window.VOTALUME_CONFIG.getSheetCsvUrl(tabKey, forceRefresh);
+    const url = window.VOTALUME_CONFIG.getSheetCsvUrl(tabKey, forceRefresh, jurisdictionKey);
     try {
       const csvText = await fetchWithRetry(url, window.VOTALUME_CONFIG.MAX_FETCH_RETRIES, window.VOTALUME_CONFIG.RETRY_DELAY_MS);
-      
       const parsed = Papa.parse(csvText, {
         header: tabConf.headers === 1,
         skipEmptyLines: true,
@@ -146,8 +290,59 @@ const VotalumeData = (function() {
       });
 
       let cleanData = parsed.data;
+      if (!isStateJurisdiction(jurisdictionKey)) {
+        const schemaColumns = {
+          BILLS_SUMMARY: {
+            Supporters_Say: 20,
+            Critics_Say: 21,
+            Kitchen_Table_Tag: 22,
+            Roll_Call_Source_URL: 23,
+            Donor_Context_Note: 24
+          },
+          HOUSE_SUMMARY: {
+            Key_Missed_Votes: 37,
+            Party_Line_Lockstep_Pct: 38,
+            Attendance_Rate_Pct: 39
+          },
+          SENATE_SUMMARY: {
+            Key_Missed_Votes: 37,
+            Party_Line_Lockstep_Pct: 38,
+            Attendance_Rate_Pct: 39
+          },
+          PARTY_COMPARISON: {
+            Ghost_Or_Voice_Votes_Count: 21
+          }
+        };
+        const schema = schemaColumns[tabKey];
+        if (schema && Array.isArray(cleanData) && cleanData.length) {
+          const rawRows = Papa.parse(csvText, {
+            header: false,
+            skipEmptyLines: true,
+            dynamicTyping: false
+          }).data;
+          const headers = (rawRows[0] || []).map((value) =>
+            String(value || "").trim().toLowerCase().replace(/[^a-z0-9]/g, "")
+          );
+          const fields = Object.keys(schema);
+          const indexes = Object.fromEntries(fields.map((field) => {
+            const namedIndex = headers.indexOf(field.toLowerCase().replace(/[^a-z0-9]/g, ""));
+            return [field, namedIndex >= 0 ? namedIndex : schema[field]];
+          }));
+          cleanData.forEach((row, rowIndex) => {
+            const cells = rawRows[rowIndex + 1] || [];
+            fields.forEach((field) => {
+              const value = cells[indexes[field]];
+              row[field] = value === undefined || value === null ? "" : String(value).trim();
+            });
+          });
+        }
+      } else if (Array.isArray(cleanData) && !hasStateTabShape(tabKey, cleanData)) {
+        console.warn(`[VotalumeData] Ignoring unexpected tab contents for ${jurisdictionKey}:${tabName}.`);
+        cleanData = [];
+      } else if (Array.isArray(cleanData)) {
+        cleanData = normalizeStateRows(tabKey, cleanData, jurisdictionKey);
+      }
 
-      // Special handling for Site_Metadata key-value pairs
       if (tabKey === "SITE_METADATA") {
         const metaObj = {
           Active_Congress: "119th Congress (2nd Session)",
@@ -163,7 +358,6 @@ const VotalumeData = (function() {
           total_roll_calls: "Total_Roll_Calls",
           backfill_completion_pct: "Backfill_Completion_Pct"
         };
-        // Parse metadata rows
         (Array.isArray(cleanData) ? cleanData : []).forEach((row) => {
           const keys = Object.keys(row);
           const metricKey = keys.find((key) => /^(metric|key)$/i.test(key.trim())) || keys[0];
@@ -179,58 +373,94 @@ const VotalumeData = (function() {
         cleanData = metaObj;
       }
 
-      // Check if sheet returned empty data or only header
       const isEmpty = !cleanData || (Array.isArray(cleanData) && cleanData.length === 0);
       if (isEmpty) {
-        cleanData = tabKey === "ACCOUNTABILITY_EXTRAS" ? [] : getSeedFallback(tabKey);
-        isUsingCachedFallback = tabKey !== "ACCOUNTABILITY_EXTRAS";
-      } else {
-        isUsingCachedFallback = false;
+        cleanData = isStateJurisdiction(jurisdictionKey)
+          ? []
+          : tabKey === "ACCOUNTABILITY_EXTRAS" ? [] : getSeedFallback(tabKey);
       }
 
-      store[tabName] = cleanData;
+      targetStore[tabName] = cleanData;
+      fetchErrors.delete(scopedName);
+      if (activeJurisdictionKey === jurisdictionKey) {
+        const emptyFallback = isEmpty && (isStateJurisdiction() || tabKey !== "ACCOUNTABILITY_EXTRAS");
+        isUsingCachedFallback = getCurrentFetchErrors().length > 0 || emptyFallback;
+      }
       tagsByRollCallCache = null;
-      loadedTabs.add(tabName);
-      loadedAt.set(tabName, Date.now());
-      setCachedTab(tabName, cleanData);
+      loadedTabs.add(scopedName);
+      loadedAt.set(scopedName, Date.now());
+      setCachedTab(tabName, cleanData, jurisdictionKey);
       dispatchStatusEvent();
       return cleanData;
     } catch (err) {
-      console.warn(`[VotalumeData] Live fetch failed for ${tabName}, falling back to cache/seed:`, err);
-      isUsingCachedFallback = true;
+      console.warn(`[VotalumeData] Live fetch failed for ${jurisdictionKey}:${tabName}, falling back to cache/seed:`, err);
+      fetchErrors.set(scopedName, err);
+      if (activeJurisdictionKey === jurisdictionKey) isUsingCachedFallback = true;
       dispatchStatusEvent();
 
-      const cached = getCachedTab(tabName);
-      if (cached) {
-        store[tabName] = cached;
+      const cached = getCachedTab(tabName, jurisdictionKey);
+      if (cached !== null) {
+        targetStore[tabName] = cached;
         tagsByRollCallCache = null;
-        loadedTabs.add(tabName);
-        loadedAt.set(tabName, Date.now());
+        loadedTabs.add(scopedName);
+        loadedAt.set(scopedName, Date.now());
         return cached;
       }
 
-      // Seed fallback
-      const seed = getSeedFallback(tabKey);
-      store[tabName] = seed;
+      const fallback = isStateJurisdiction(jurisdictionKey) ? [] : getSeedFallback(tabKey);
+      targetStore[tabName] = fallback;
       tagsByRollCallCache = null;
-      loadedTabs.add(tabName);
-      loadedAt.set(tabName, Date.now());
+      loadedTabs.add(scopedName);
+      loadedAt.set(scopedName, Date.now());
       if (failOnFetchError) throw err;
-      return seed;
+      return fallback;
     }
   }
 
-  async function loadTab(tabKey, forceRefresh = false, failOnFetchError = false) {
-    const tabName = window.VOTALUME_CONFIG.TABS[tabKey]?.name;
-    if (!tabName) throw new Error(`Unknown tabKey: ${tabKey}`);
-    if (inFlightTabs.has(tabName)) return inFlightTabs.get(tabName);
-    const pending = fetchTab(tabKey, forceRefresh, failOnFetchError);
-    inFlightTabs.set(tabName, pending);
+  async function loadTab(tabKey, forceRefresh = false, failOnFetchError = false, jurisdictionKey = activeJurisdictionKey) {
+    const tabConf = getTabConfiguration(tabKey, jurisdictionKey);
+    if (!tabConf) {
+      if (isStateJurisdiction(jurisdictionKey)) return [];
+      throw new Error(`Unknown tabKey: ${tabKey}`);
+    }
+    const requestKey = scopedTabName(tabConf.name, jurisdictionKey);
+    if (inFlightTabs.has(requestKey)) return inFlightTabs.get(requestKey);
+    const pending = fetchTab(tabKey, forceRefresh, failOnFetchError, jurisdictionKey);
+    inFlightTabs.set(requestKey, pending);
     try {
       return await pending;
     } finally {
-      inFlightTabs.delete(tabName);
+      inFlightTabs.delete(requestKey);
     }
+  }
+
+  async function refreshTab(tabKey, jurisdictionKey = activeJurisdictionKey) {
+    const tabConf = getTabConfiguration(tabKey, jurisdictionKey);
+    if (!tabConf) {
+      if (isStateJurisdiction(jurisdictionKey)) return { data: [], isLive: false };
+      throw new Error(`Unknown tabKey: ${tabKey}`);
+    }
+    const scopedName = scopedTabName(tabConf.name, jurisdictionKey);
+    const storageKey = getStorageKey(tabConf.name, jurisdictionKey);
+    const pending = inFlightTabs.get(scopedName);
+    if (pending) {
+      try {
+        await pending;
+      } catch (error) {
+        console.warn(`[VotalumeData] Existing fetch failed before refreshing ${tabConf.name}.`, error);
+      }
+    }
+    try {
+      sessionStorage.removeItem(storageKey);
+      localStorage.removeItem(storageKey);
+    } catch (error) {
+      console.warn("[VotalumeData] Could not clear cached sheet data before refresh.", error);
+    }
+    loadedTabs.delete(scopedName);
+    loadedAt.delete(scopedName);
+    fetchErrors.delete(scopedName);
+    const data = await loadTab(tabKey, true, false, jurisdictionKey);
+    return { data, isLive: !fetchErrors.has(scopedName) };
   }
 
   function getSeedFallback(tabKey) {
@@ -245,6 +475,7 @@ const VotalumeData = (function() {
       case "ACCOUNTABILITY_EXTRAS": return seed.ACCOUNTABILITY_EXTRAS || [];
       case "QUIZ_QUESTION_BANK": return seed.QUIZ_QUESTION_BANK || [];
       case "QUIZ_BENCHMARKS": return [];
+      case "UPDATE_SCHEDULE_LIVE": return seed.UPDATE_SCHEDULE_LIVE || [];
       case "SITE_METADATA": return {
         Active_Congress: "119th Congress (2nd Session)",
         Last_Updated_Timestamp: "",
@@ -269,31 +500,87 @@ const VotalumeData = (function() {
 
   function dispatchStatusEvent() {
     if (typeof window !== "undefined") {
+      const failedTabs = getCurrentFetchErrors().map((key) => key.slice(activeJurisdictionKey.length + 1));
       window.dispatchEvent(new CustomEvent("votalume:cache-status", {
-        detail: { isCached: isUsingCachedFallback }
+        detail: {
+          isCached: isUsingCachedFallback || failedTabs.length > 0,
+          jurisdiction: activeJurisdictionKey,
+          failedTabs
+        }
       }));
     }
   }
 
-  // --- Initial Core Data Loading (Zero Large Vote Logs) ---
-  async function initCoreData() {
-    const coreKeys = [
-      "BILLS_SUMMARY",
-      "SITE_METADATA",
-      "HOUSE_SUMMARY",
-      "SENATE_SUMMARY",
-      "BACKFILL_QUEUE",
-      "PARTY_COMPARISON",
-      "TAG_DEFINITIONS"
-    ];
+  function getActiveJurisdiction() {
+    if (activeJurisdictionKey === "federal") {
+      return { key: "federal", ...window.VOTALUME_CONFIG.JURISDICTIONS.federal };
+    }
+    const stateCode = activeJurisdictionKey.replace(/^state:/i, "").toUpperCase();
+    return {
+      key: activeJurisdictionKey,
+      ...window.VOTALUME_CONFIG.JURISDICTIONS.states[stateCode]
+    };
+  }
 
-    await Promise.allSettled(coreKeys.map((k) => loadTab(k)));
+  async function setJurisdiction(jurisdictionKey) {
+    const nextKey = isKnownJurisdiction(jurisdictionKey) ? jurisdictionKey : "federal";
+    if (nextKey === activeJurisdictionKey) return true;
+    activeJurisdictionKey = nextKey;
+    store = getStoreForJurisdiction(nextKey);
+    tagsByRollCallCache = null;
+    isUsingCachedFallback = getCurrentFetchErrors().length > 0;
+    try {
+      localStorage.setItem("votalume_active_jurisdiction", nextKey);
+    } catch (error) {
+      console.warn("[VotalumeData] Could not save the selected jurisdiction.", error);
+    }
+    await initCoreData(nextKey);
+    window.dispatchEvent(new CustomEvent("votalume:jurisdiction-changed", {
+      detail: { jurisdiction: getActiveJurisdiction() }
+    }));
+    return true;
+  }
+
+  function getDataStatus() {
+    return {
+      jurisdiction: activeJurisdictionKey,
+      isCached: isUsingCachedFallback || getCurrentFetchErrors().length > 0,
+      failedTabs: getCurrentFetchErrors().map((key) => key.slice(activeJurisdictionKey.length + 1))
+    };
+  }
+
+  function getTabStatus(tabKey, jurisdictionKey = activeJurisdictionKey) {
+    const tabConf = getTabConfiguration(tabKey, jurisdictionKey);
+    if (!tabConf) return { isLoaded: false, hasError: false };
+    const scopedName = scopedTabName(tabConf.name, jurisdictionKey);
+    return {
+      isLoaded: loadedTabs.has(scopedName),
+      hasError: fetchErrors.has(scopedName)
+    };
+  }
+
+  // --- Initial Core Data Loading (Zero Large Vote Logs) ---
+  async function initCoreData(jurisdictionKey = activeJurisdictionKey) {
+    const coreKeys = isStateJurisdiction(jurisdictionKey)
+      ? ["BILLS_SUMMARY", "HOUSE_SUMMARY", "SENATE_SUMMARY", "PARTY_COMPARISON", "GOVERNOR_ACTIONS"]
+      : ["BILLS_SUMMARY", "SITE_METADATA", "HOUSE_SUMMARY", "SENATE_SUMMARY", "BACKFILL_QUEUE", "PARTY_COMPARISON", "TAG_DEFINITIONS"];
+
+    await Promise.allSettled(coreKeys.map((key) => loadTab(key, false, false, jurisdictionKey)));
+    if (jurisdictionKey === activeJurisdictionKey) {
+      isUsingCachedFallback = getCurrentFetchErrors().length > 0 ||
+        (isStateJurisdiction() && !(store.Bills_Summary || []).length);
+    }
     dispatchStatusEvent();
   }
 
   // --- Lazy Loading for Specific Pages ---
 
   async function loadVoteLogsIfNeeded() {
+    if (isStateJurisdiction()) {
+      store.House_Votes_Log = [];
+      store.Senate_Votes_Log = [];
+      return;
+    }
     // Large vote logs only loaded when requested
     if (!store.House_Votes_Log) {
       await loadTab("HOUSE_VOTES_LOG");
@@ -317,6 +604,11 @@ const VotalumeData = (function() {
 
   async function loadAccountabilityExtras() {
     return await loadTab("ACCOUNTABILITY_EXTRAS");
+  }
+
+  async function loadGovernorActions() {
+    if (!isStateJurisdiction()) return [];
+    return await loadTab("GOVERNOR_ACTIONS");
   }
 
   async function loadChangeControlPublic() {
@@ -573,35 +865,56 @@ const VotalumeData = (function() {
   }
 
   async function refreshLiveData() {
-    const standardRefreshKeys = ["BILLS_SUMMARY", "SITE_METADATA", "HOUSE_SUMMARY", "SENATE_SUMMARY", "BACKFILL_QUEUE", "PARTY_COMPARISON", "TAG_DEFINITIONS", "VOTING_TRENDS", "ACCOUNTABILITY_EXTRAS", "QUIZ_QUESTION_BANK"];
-    const loadedKeys = Object.keys(window.VOTALUME_CONFIG.TABS).filter((key) => {
-      const tabName = window.VOTALUME_CONFIG.TABS[key].name;
-      return loadedTabs.has(tabName);
-    });
-    const keysToRefresh = Array.from(new Set([...standardRefreshKeys, ...loadedKeys]));
+    const jurisdictionKey = activeJurisdictionKey;
+    const targetStore = getStoreForJurisdiction(jurisdictionKey);
+    const tabCollection = getTabCollection(jurisdictionKey);
+    const standardRefreshKeys = isStateJurisdiction(jurisdictionKey)
+      ? ["BILLS_SUMMARY", "GOVERNOR_ACTIONS", "HOUSE_SUMMARY", "SENATE_SUMMARY", "PARTY_COMPARISON"]
+      : ["BILLS_SUMMARY", "SITE_METADATA", "HOUSE_SUMMARY", "SENATE_SUMMARY", "BACKFILL_QUEUE", "PARTY_COMPARISON", "TAG_DEFINITIONS", "VOTING_TRENDS", "ACCOUNTABILITY_EXTRAS", "QUIZ_QUESTION_BANK", "UPDATE_SCHEDULE_LIVE"];
+    const loadedKeys = Object.keys(tabCollection).filter((key) =>
+      loadedTabs.has(scopedTabName(tabCollection[key].name, jurisdictionKey))
+    );
+    const keysToRefresh = Array.from(new Set([...standardRefreshKeys, ...loadedKeys]))
+      .filter((key) => tabCollection[key]);
 
-    Object.keys(window.VOTALUME_CONFIG.TABS).forEach((key) => {
-      const tabName = window.VOTALUME_CONFIG.TABS[key].name;
-      try {
-        sessionStorage.removeItem(CACHE_PREFIX + tabName);
-        localStorage.removeItem(CACHE_PREFIX + tabName);
-      } catch (error) {
-        console.warn("Could not clear cached sheet data", tabName, error);
-      }
+    const allTabCollections = [
+      window.VOTALUME_CONFIG.TABS,
+      ...Object.values(window.VOTALUME_CONFIG.JURISDICTIONS.states).map((state) => state.tabs)
+    ];
+    allTabCollections.forEach((collection, index) => {
+      Object.values(collection).forEach((tab) => {
+        const key = index === 0 ? CACHE_PREFIX + tab.name : getStorageKey(tab.name, `state:${Object.keys(window.VOTALUME_CONFIG.JURISDICTIONS.states)[index - 1]}`);
+        try {
+          sessionStorage.removeItem(key);
+          localStorage.removeItem(key);
+          if (index === 0) {
+            sessionStorage.removeItem(PREVIOUS_CACHE_PREFIX + tab.name);
+            localStorage.removeItem(PREVIOUS_CACHE_PREFIX + tab.name);
+          }
+        } catch (error) {
+          console.warn("Could not clear cached sheet data", tab.name, error);
+        }
+      });
     });
     keysToRefresh.forEach((key) => {
-      const tabName = window.VOTALUME_CONFIG.TABS[key].name;
-      store[tabName] = window.VOTALUME_CONFIG.TABS[key].lazy ? null : [];
-      loadedTabs.delete(tabName);
-      loadedAt.delete(tabName);
+      const tab = tabCollection[key];
+      const tabName = tab.name;
+      targetStore[tabName] = tab.lazy ? null : [];
+      const scopedName = scopedTabName(tabName, jurisdictionKey);
+      loadedTabs.delete(scopedName);
+      loadedAt.delete(scopedName);
+      fetchErrors.delete(scopedName);
     });
     tagsByRollCallCache = null;
 
     isUsingCachedFallback = false;
-    const results = await Promise.allSettled(keysToRefresh.map((key) => loadTab(key, true, true)));
+    const results = await Promise.allSettled(keysToRefresh.map((key) => loadTab(key, true, true, jurisdictionKey)));
     const refreshed = results.every((result) => result.status === "fulfilled");
-    isUsingCachedFallback = !refreshed;
-    dispatchStatusEvent();
+    if (activeJurisdictionKey === jurisdictionKey) {
+      isUsingCachedFallback = !refreshed || getCurrentFetchErrors().length > 0 ||
+        (isStateJurisdiction(jurisdictionKey) && !(targetStore.Bills_Summary || []).length);
+      dispatchStatusEvent();
+    }
     return refreshed;
   }
 
@@ -634,13 +947,16 @@ const VotalumeData = (function() {
 
     // Primary / current record is senate if currently in senate, else house
     const primary = senateRecord || houseRecord;
+    const stateMode = isStateJurisdiction();
     const isChamberSwitcher = !!(houseRecord && senateRecord) ||
       hasChamberSwitchBadge(senateRecord?.Chamber_Switch_Badge) ||
       hasChamberSwitchBadge(houseRecord?.Chamber_Switch_Badge);
 
     // Career narrative title
     let careerTitle = "";
-    if (isChamberSwitcher) {
+    if (stateMode) {
+      careerTitle = `${primary.Chamber || "State"} member of ${getActiveJurisdiction().label}`;
+    } else if (isChamberSwitcher) {
       const senateTerm = senateRecord?.Term_Window || "Prior Senate service";
       const houseTerm = houseRecord?.Term_Window || "Prior House service";
       careerTitle = `U.S. Senator ${senateTerm} | U.S. Representative ${houseTerm}`;
@@ -671,14 +987,15 @@ const VotalumeData = (function() {
       departureReason: primary.Departure_Reason || "Active",
       isChamberSwitcher,
       careerTitle,
-      photoUrl: primary.Photo_URL || `https://bioguide.congress.gov/bioguide/photo/${cleanId[0]}/${cleanId}.jpg`,
-      officialWebsiteUrl: primary.Official_Website_URL || `https://www.congress.gov/member/${cleanId}`,
-      bioguideUrl: primary.Bioguide_URL || `https://bioguide.congress.gov/search/bio/${cleanId}`,
+      photoUrl: primary.Photo_URL || (stateMode ? "assets/seal-fallback.svg" : `https://bioguide.congress.gov/bioguide/photo/${cleanId[0]}/${cleanId}.jpg`),
+      officialWebsiteUrl: primary.Official_Website_URL || (stateMode ? "" : `https://www.congress.gov/member/${cleanId}`),
+      bioguideUrl: primary.Bioguide_URL || (stateMode ? "" : `https://bioguide.congress.gov/search/bio/${cleanId}`),
       committeesAndChairs: primary.Committees_And_Chairs || "",
       stateMajorIndustries: primary.State_Major_Industries || "",
 
       // Attendance Metrics (Active primary chamber)
       regularAttendancePct: metricText(primary, ["Regular_Attendance_Pct", "Regular_Attendance"]),
+      attendanceRatePct: String(primary.Attendance_Rate_Pct || "").trim(),
       lameDuckAttendancePct: metricText(primary, ["Lame_Duck_Attendance_Pct", "Lame_Duck_Attendance"]),
       recentAttendance20Pct: metricText(primary, ["Recent_Attendance_20_Pct", "Recent_Attendance_20"]),
       presentRatePct: metricText(primary, ["Present_Rate_Pct"]),
@@ -687,6 +1004,8 @@ const VotalumeData = (function() {
 
       // Partisan & Presidential Alignment
       partyUnityPct: metricText(primary, ["Party_Unity_Pct", "Party_Unity"]),
+      partyLineLockstepPct: String(primary.Party_Line_Lockstep_Pct || "").trim(),
+      keyMissedVotes: String(primary.Key_Missed_Votes || "").trim(),
       crossoverVotePct: metricText(primary, ["Crossover_Vote_Pct", "Crossover_Vote"]),
       presSupportInPartyPct: metricText(primary, ["Pres_Support_In_Party_Pct", "Pres_Support_In_Party"]),
       presSupportInPartyN: metricText(primary, ["Pres_Support_In_Party_N"]),
@@ -746,7 +1065,8 @@ const VotalumeData = (function() {
   // --- Bills & Votes Access ---
   async function getAllBills() {
     const bills = await loadTab("BILLS_SUMMARY");
-    return Array.isArray(bills) && bills.length ? bills : (window.VOTALUME_SEED?.BILLS || []);
+    if (Array.isArray(bills) && bills.length) return bills;
+    return isStateJurisdiction() ? [] : (window.VOTALUME_SEED?.BILLS || []);
   }
 
   async function getVoteCountsForBill(rollCallId) {
@@ -773,7 +1093,8 @@ const VotalumeData = (function() {
 
   async function getBillById(rollCallId) {
     const bills = await getAllBills();
-    return bills.find((b) => b.Roll_Call_ID === rollCallId) || null;
+    const requestedId = String(rollCallId || "").trim().toUpperCase();
+    return bills.find((bill) => String(bill.Roll_Call_ID || "").trim().toUpperCase() === requestedId) || null;
   }
 
   async function getMemberVotesForBill(rollCallId) {
@@ -829,18 +1150,24 @@ const VotalumeData = (function() {
       }
     });
 
-    if (Object.keys(liveVotes).length) return liveVotes;
+    if (Object.keys(liveVotes).length || isStateJurisdiction()) return liveVotes;
     return window.VOTALUME_SEED?.ROLL_CALL_VOTES?.[rollCallId] || {};
   }
 
   return {
     initCoreData,
+    setJurisdiction,
+    getActiveJurisdiction,
+    getDataStatus,
+    getTabStatus,
     loadTab,
+    refreshTab,
     loadVoteLogsIfNeeded,
     loadQuizQuestions,
     loadQuizBenchmarks,
     loadVotingTrends,
     loadAccountabilityExtras,
+    loadGovernorActions,
     loadChangeControlPublic,
     getCoverageStats,
     hasChamberSwitchBadge,

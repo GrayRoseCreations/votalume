@@ -249,6 +249,7 @@ function createLawmakerCard(m, titleRole) {
         <span class="metric-mini-val">${VotalumeUI.escapeHtml(m.Party_Unity_Pct || "Not enough votes yet")}</span>
       </div>
     </div>
+    ${VotalumeUI.renderMemberAccountability(m)}
 
     <div style="margin-top: auto; padding-top: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
       <a href="member.html?id=${id}" class="btn btn-secondary btn-sm" style="width: 100%;">View Full Profile & Disclosures →</a>
@@ -300,6 +301,7 @@ async function renderFeaturedLawmakers() {
           <span class="metric-mini-val" style="color: var(--color-crossover);">${p.crossoverVotePct}</span>
         </div>
       </div>
+      ${VotalumeUI.renderMemberAccountability(p)}
 
       <div style="margin-top: auto; padding-top: 0.5rem;">
         <a href="member.html?id=${p.memberId}" class="btn btn-secondary btn-sm" style="width: 100%;">View Full Profile →</a>
@@ -331,6 +333,7 @@ async function renderFeaturedBills() {
       ${VotalumeUI.renderBillCardDetails(b, voteCounts[index])}
       <a href="${billUrl}" class="btn btn-primary btn-sm">See Lawmaker Votes</a>
       ${officialUrl ? `<a href="${VotalumeUI.escapeHtml(officialUrl)}" class="btn btn-secondary btn-sm" target="_blank" rel="noopener">Official Record ↗</a>` : ""}
+      ${VotalumeUI.renderOfficialRollCallLink(b)}
     `;
     return card.outerHTML;
   }).join("");

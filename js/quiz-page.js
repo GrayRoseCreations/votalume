@@ -492,9 +492,63 @@ function renderPinnedAlignment() {
       if (vote === userVote) matched += weight;
     });
     const percent = total ? Math.round((matched / total) * 100) : null;
-    return `<li><span>${VotalumeUI.escapeHtml(member.Member_Name || "Lawmaker")}</span><strong>${percent === null ? "No recorded votes" : `${percent}% alignment`}</strong></li>`;
+    return `<li class="quiz-pinned-member">
+      <div class="quiz-pinned-member-heading"><span>${VotalumeUI.escapeHtml(member.Member_Name || "Lawmaker")}</span><strong>${percent === null ? "No recorded votes" : `${percent}% alignment`}</strong></div>
+      ${renderQuizDisagreementReceipts(member)}
+    </li>`;
   });
-  container.innerHTML = `<h3>Alignment with your pinned lawmakers</h3><p>Scores use provision weights and only recorded Yes/No votes.</p><ul>${rows.join("")}</ul>`;
+  container.innerHTML = `<h3>Alignment with your pinned lawmakers</h3><p>Scores use provision weights and only recorded Yes/No votes.</p><ul class="quiz-pinned-members">${rows.join("")}</ul>`;
+}
+
+function getQuizDisagreements(member) {
+  const memberId = String(member.Member_ID || "").toUpperCase();
+  return userSessionAnswers.map(({ question, userVote }) => ({
+    question,
+    userVote,
+    vote: question.Member_Votes[String(memberId).toUpperCase()]
+  })).filter(({ userVote, vote }) =>
+    (userVote === "Yea" || userVote === "Nay") &&
+    (vote === "Yea" || vote === "Nay") &&
+    vote !== userVote
+  );
+}
+
+function renderQuizDisagreementReceipts(member, includeMemberName = false) {
+  const disagreements = getQuizDisagreements(member);
+  if (!disagreements.length) return "";
+  const items = disagreements.map(({ question, vote, userVote }) => {
+    const bill = question.Linked_Bill || {};
+    const title = question.Plain_English_Title || bill.Plain_English_Title || bill.Bill_Title || "Bill title unavailable";
+    const kitchenTag = String(bill.Kitchen_Table_Tag || "").trim();
+    const supportersSay = String(bill.Supporters_Say || "").trim();
+    const criticsSay = String(bill.Critics_Say || "").trim();
+    const rollCallId = String(question.Roll_Call_ID || bill.Roll_Call_ID || "").trim();
+    const billUrl = rollCallId ? `bill.html?id=${encodeURIComponent(rollCallId)}` : "";
+    const perspectiveCount = Number(VotalumeUI.hasDisplayValue(supportersSay)) + Number(VotalumeUI.hasDisplayValue(criticsSay));
+    const perspectives = perspectiveCount
+      ? `<div class="supporters-critics-box quiz-receipt-perspectives${perspectiveCount === 1 ? " single-perspective" : ""}">
+          ${VotalumeUI.hasDisplayValue(supportersSay) ? `<div><strong>Supporters Say</strong><p>${VotalumeUI.escapeHtml(supportersSay)}</p></div>` : ""}
+          ${VotalumeUI.hasDisplayValue(criticsSay) ? `<div><strong>Critics Say</strong><p>${VotalumeUI.escapeHtml(criticsSay)}</p></div>` : ""}
+        </div>`
+      : "";
+    const titleMarkup = billUrl
+      ? `<a href="${billUrl}">${VotalumeUI.escapeHtml(title)}</a>`
+      : VotalumeUI.escapeHtml(title);
+    return `<li class="quiz-disagreement-receipt">
+      <strong>${titleMarkup}</strong>
+      <p>Your answer: ${userVote === "Yea" ? "Yes" : "No"} · Recorded vote: ${vote}</p>
+      ${VotalumeUI.hasDisplayValue(kitchenTag) ? `<span class="badge badge-neutral">${VotalumeUI.escapeHtml(kitchenTag)}</span>` : ""}
+      ${perspectives}
+      <div class="quiz-receipt-links">
+        ${billUrl ? `<a class="btn btn-secondary btn-sm" href="${billUrl}">Full Roll Call</a>` : ""}
+        ${VotalumeUI.renderOfficialRollCallLink(bill)}
+      </div>
+    </li>`;
+  });
+  return `<section class="quiz-disagreement-receipts" aria-label="Where they broke with you">
+    <h4>${includeMemberName ? `${VotalumeUI.escapeHtml(member.Member_Name || "Lawmaker")}: ` : ""}Where They Broke With You</h4>
+    <ul>${items.join("")}</ul>
+  </section>`;
 }
 
 function renderUserDriftGraph() {
@@ -544,10 +598,12 @@ function renderUserDriftGraph() {
 async function renderLocalRepComparison() {
   const tbody = document.getElementById("bill-by-bill-comparison-tbody");
   if (!tbody) return;
+  const receiptContainer = document.getElementById("local-rep-disagreement-receipts");
   const district = VotalumeAuth.getHomeDistrict();
   if (!district.state) {
     document.getElementById("delegation-match-badge").textContent = "Set a home district in your profile";
     tbody.innerHTML = '<tr><td colspan="6">Add your state and district in your profile to compare your local delegation.</td></tr>';
+    if (receiptContainer) receiptContainer.innerHTML = "";
     return;
   }
   const delegation = await VotalumeData.getDelegation(district.state, district.district);
@@ -584,4 +640,10 @@ async function renderLocalRepComparison() {
       <td><a href="bill.html?id=${encodeURIComponent(question.Roll_Call_ID)}" class="btn btn-secondary btn-sm">Full Roll Call</a></td>
     </tr>`;
   }).join("");
+  if (receiptContainer) {
+    receiptContainer.innerHTML = members.filter(Boolean)
+      .map((member) => renderQuizDisagreementReceipts(member, true))
+      .filter(Boolean)
+      .join("");
+  }
 }

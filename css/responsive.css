@@ -77,6 +77,18 @@
     display: block;
   }
 
+  .header-actions {
+    gap: 0.4rem;
+  }
+
+  .jurisdiction-switcher {
+    flex: 1 1 100%;
+  }
+
+  .jurisdiction-switcher .form-select {
+    max-width: none;
+  }
+
   nav.primary-nav {
     display: none;
     position: absolute;
@@ -161,6 +173,57 @@
   }
 
   .quiz-actions {
+    flex-direction: column;
+  }
+
+  .supporters-critics-box {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-process-grid,
+  .schedule-metrics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-cadence-item {
+    grid-template-columns: 1fr;
+    gap: 0.35rem;
+  }
+
+  .schedule-hero {
+    padding-top: 2rem;
+  }
+
+  .schedule-refresh-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .schedule-support-callout > div,
+  .schedule-support-callout > .btn {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .kitchen-filter-pills {
+    align-items: stretch;
+  }
+
+  .kitchen-filter-pill {
+    flex: 1 1 auto;
+  }
+
+  .member-accountability {
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .member-stat-pill {
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .quiz-pinned-member-heading {
     flex-direction: column;
   }
 }

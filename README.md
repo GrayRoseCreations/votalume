@@ -33,6 +33,8 @@ votalume/
 ├── compare.html                 # Side-by-Side Lawmaker Comparison Tool
 ├── quiz.html                    # Blind-to-Reveal Civic Alignment Quiz & Rep Match
 ├── guide.html                   # Active Tag Taxonomy, Formulas & System Changelog
+├── schedule.html                # How the data is processed and live update schedule
+├── donate.html                  # Community support and processing-capacity information
 ├── css/
 │   ├── main.css                 # Civic design system tokens, layout, header/footer
 │   ├── components.css           # Cards, gauges, badges, tables, sticky columns
@@ -53,7 +55,8 @@ votalume/
 │   ├── parties-page.js          # Caucus comparison controller
 │   ├── compare-page.js          # Side-by-side comparison controller
 │   ├── quiz-page.js             # Blind-to-reveal quiz controller & local rep match
-│   └── guide-page.js            # Taxonomy & changelog controller
+│   ├── guide-page.js            # Taxonomy & changelog controller
+│   └── schedule-page.js         # Live schedule, progress queue & fallback presentation
 ├── assets/
 │   ├── favicon.svg              # Votalume beacon flame icon
 │   └── seal-fallback.svg        # Accessible public silhouette fallback
@@ -82,9 +85,26 @@ Votalume pulls live CSV records directly from the Google Sheets GViz endpoint:
 | `House_Votes_Log` | `&headers=0` | **Yes** | Full member-by-vote matrix for House roll calls (loaded only on detail pages) |
 | `Senate_Votes_Log` | `&headers=0` | **Yes** | Full member-by-vote matrix for Senate roll calls (loaded only on detail pages) |
 | `Change_Control_And_Health` | `&headers=1` | No | Internal control plane; public clients strictly filter to `Status = Applied` |
+| `Update_Schedule_Live` | `&headers=1` | No | Public live progress, priority queue, daily cadence, roadmap, and update timestamps |
+
+### V3.5 Accountability Fields
+
+The site maps the V3.5 fields by header name, with documented column positions as a fallback: `Bills_Summary` U:Y adds supporters' and critics' views, a kitchen-table topic, an official roll-call source, and donor context; `House_Summary` and `Senate_Summary` AL:AN add key missed votes, party-line lockstep, and attendance rates; `Party_Comparison` V adds voice or unrecorded vote counts. Empty or not-yet-backfilled values are omitted from related displays. Cache keys were advanced so existing V3.4 browser data does not mask the new columns.
 
 > [!NOTE]
 > **Data Resilience**: If a live Google Sheet tab is empty or synchronizing, Votalume automatically falls back to the embedded baseline seed dataset (`js/seed-data.js`) while displaying a subtle `"Showing cached data"` status banner.
+
+### Phase 2 State Jurisdiction
+
+The header jurisdiction selector defaults to **Federal (U.S. Congress)** and adds the configured Ohio pilot (**Ohio, 136th General Assembly**). A visitor's selection is kept while navigating the site. State workbook IDs and tab names are held in `js/config.js`; the state data loader scopes stores and caches separately and never substitutes Federal rows when a state tab is empty, inaccessible, or still awaiting backfill.
+
+The Ohio pilot reads `Bills_Summary`, `Governor_Actions`, `House_Summary`, `Senate_Summary`, and `Party_Comparison` from `Votalume_State_OH`. Bill and executive-action source links are shown only when they use an HTTP(S) `.gov` domain. State member metrics remain optional, and the Governor Actions view is available from the navigation while a state jurisdiction is selected.
+
+The configured state workbook and state master-index workbook must allow anonymous viewer access for this static site to read them. If a sheet is private or its tab is not yet available, the site shows an unavailable/awaiting-data message and continues to leave Federal data untouched. `STATE_MASTER_INDEX` records the index workbook location; the Ohio registry in `JURISDICTIONS.states` is the current explicit configuration.
+
+### How It Works & Update Schedule
+
+The `schedule.html` page reads `Update_Schedule_Live` from the Federal master workbook, regardless of the currently selected jurisdiction. It maps progress, queue, cadence, roadmap, and `Last_Updated_EST` fields by their sheet headers. Its refresh button clears the schedule tab cache and fetches a cache-busted copy. If the feed is unavailable, progress and queue counts remain unfilled; clearly labeled example daily windows and roadmap milestones are shown as fallbacks. Community donations support higher AI processing limits for faster updates, deeper federal history, and broader state and governor coverage while the site remains free to use.
 
 Signed-in quiz submissions are stored in a separate, access-restricted spreadsheet. The public master workbook must not contain a `Quiz_Responses` tab. Configure the Apps Script properties `PRIVATE_QUIZ_SPREADSHEET_ID` and `FIREBASE_WEB_API_KEY`, then deploy the updated webhook in `google-apps-script-discrepancy-reports.js`. The handler verifies Firebase ID tokens, keeps one private response per user and question, and publishes only aggregate counts to `Quiz_Benchmarks`. Before deployment, privately migrate any existing raw response records and remove the old public `Quiz_Responses` tab.
 

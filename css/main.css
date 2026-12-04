@@ -95,6 +95,14 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+body.jurisdiction-loading main.main-content {
+  visibility: hidden;
+}
+
 body {
   font-family: var(--font-sans);
   background-color: var(--color-slate-bg);
@@ -296,6 +304,22 @@ nav.primary-nav {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+}
+
+.jurisdiction-switcher {
+  min-width: 0;
+}
+
+.jurisdiction-switcher .form-select {
+  width: 100%;
+  min-width: 0;
+  max-width: 12rem;
+  padding: 0.45rem 1.8rem 0.45rem 0.55rem;
+  font-size: 0.8rem;
+}
+
+.governor-actions-nav[hidden] {
+  display: none;
 }
 
 .btn-header-search {

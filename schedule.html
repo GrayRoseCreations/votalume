@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How It Works &amp; Update Schedule — Votalume</title>
+  <meta name="description" content="See how Votalume gathers, explains, and checks public legislative data, with a live update schedule and progress queue." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:wght@400;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+</head>
+<body>
+  <div class="top-notice-bar">
+    <div class="top-notice-text">
+      <span class="top-notice-badge">Independent Civic Project</span>
+      <span>Nonpartisan public legislative data</span>
+    </div>
+  </div>
+
+  <div id="cache-notice-banner" class="cache-notice-banner">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+    <span>Showing cached civic database. Master Google Sheet sync in progress.</span>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" aria-label="Votalume Home">
+        <div class="brand-torch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L15 8H9L12 2Z" fill="#FFF"/><path d="M8 9H16L15 15H9L8 9Z" fill="#FFF"/><path d="M10 16H14L13 22H11L10 16Z" fill="#FFF"/></svg></div>
+        <div class="brand-titles"><span class="brand-name">Votalume</span><span class="brand-tagline">Shining Light on the Vote</span></div>
+      </a>
+      <button class="mobile-nav-toggle" aria-label="Toggle Navigation Menu">☰</button>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="lawmakers.html" class="nav-link">Lawmakers</a>
+        <a href="bills.html" class="nav-link">Bills &amp; Votes</a>
+        <a href="parties.html" class="nav-link">Parties</a>
+        <a href="compare.html" class="nav-link">Compare</a>
+        <a href="quiz.html" class="nav-link">Alignment Quiz</a>
+        <a href="guide.html" class="nav-link">Tags &amp; Methodology</a>
+        <a href="schedule.html" class="nav-link active" aria-current="page">Update Schedule</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container schedule-page">
+      <section class="schedule-hero">
+        <p class="hero-subtitle-badge">How It Works &amp; Update Schedule</p>
+        <h1>Clear public records, checked and explained</h1>
+        <p class="schedule-lead">Votalume turns public legislative records into plain-English information so people can review what lawmakers do.</p>
+        <div class="schedule-refresh-row">
+          <span id="schedule-last-updated" class="badge badge-neutral" aria-live="polite">Last Updated: Loading…</span>
+          <button id="schedule-refresh-button" class="btn btn-secondary" type="button">Refresh Schedule</button>
+          <span id="schedule-refresh-status" class="schedule-refresh-status" role="status" aria-live="polite"></span>
+        </div>
+        <p id="schedule-feed-notice" class="schedule-feed-notice" role="status" hidden></p>
+      </section>
+
+      <section class="schedule-section" aria-labelledby="process-title">
+        <div class="schedule-section-heading">
+          <p class="section-eyebrow">The process</p>
+          <h2 id="process-title">How Votalume works</h2>
+        </div>
+        <div class="schedule-process-grid">
+          <article class="card schedule-process-card">
+            <h3>1. Gather official records</h3>
+            <p>Automated checks collect roll-call votes, bill text, and executive actions from official sources such as congress.gov, clerk.house.gov, senate.gov, and state legislature websites like legislature.ohio.gov.</p>
+          </article>
+          <article class="card schedule-process-card">
+            <h3>2. Explain the details</h3>
+            <p>Complex legal language is summarized in plain English. When information is available, Votalume also presents balanced Supporters Say and Critics Say views and household Kitchen Table Tags.</p>
+          </article>
+          <article class="card schedule-process-card">
+            <h3>3. Check and improve</h3>
+            <p>Daily quality checks review source links, data consistency, and user-submitted problem reports and suggestions. Records can be updated when official sources change or a backfill is completed.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="schedule-section" aria-labelledby="metrics-title">
+        <div class="schedule-section-heading">
+          <p class="section-eyebrow">Live from the schedule sheet</p>
+          <h2 id="metrics-title">Progress snapshot</h2>
+        </div>
+        <div id="schedule-metrics" class="schedule-metrics-grid" aria-live="polite"></div>
+      </section>
+
+      <section class="schedule-section" aria-labelledby="queue-title">
+        <div class="schedule-section-heading">
+          <p class="section-eyebrow">Work in order</p>
+          <h2 id="queue-title">Live priority queue — bills &amp; roll calls</h2>
+          <p>Ranges, progress, and timing are shown as they appear in the live schedule data.</p>
+        </div>
+        <ol id="schedule-priority-queue" class="schedule-queue" aria-live="polite"></ol>
+      </section>
+
+      <section class="schedule-section" aria-labelledby="cadence-title">
+        <div class="schedule-section-heading">
+          <p class="section-eyebrow">A daily rhythm</p>
+          <h2 id="cadence-title">Predictable daily update schedule</h2>
+          <p id="schedule-cadence-note" class="schedule-cadence-note">Update windows are read from the live schedule feed.</p>
+        </div>
+        <div id="schedule-daily-cadence" class="schedule-cadence-list" aria-live="polite"></div>
+      </section>
+
+      <section class="schedule-section" aria-labelledby="roadmap-title">
+        <div class="schedule-section-heading">
+          <p class="section-eyebrow">Next steps</p>
+          <h2 id="roadmap-title">What’s coming next</h2>
+          <p id="schedule-roadmap-note">Milestones are loading from the live schedule feed.</p>
+        </div>
+        <ol id="schedule-roadmap" class="schedule-roadmap" aria-live="polite"></ol>
+      </section>
+
+      <section class="schedule-support-callout" aria-labelledby="schedule-support-title">
+        <div>
+          <p class="section-eyebrow">Community supported</p>
+          <h2 id="schedule-support-title">Help Votalume process more, faster</h2>
+          <p>Votalume has no paywalls, ads, or partisan sponsors. Community donations unlock higher AI processing limits. That capacity helps process legislative data faster, reach further back into historical U.S. House and Senate bills, and dig deeper into state legislatures and governor actions. Votalume remains free to use.</p>
+        </div>
+        <a class="btn btn-primary btn-lg" href="https://ko-fi.com/C8M02B83R2" target="_blank" rel="noopener noreferrer">Support Votalume on Ko-fi</a>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <h4>Votalume — Shining Light on the Vote</h4>
+          <p>An independent, nonpartisan civic platform. We do not endorse candidates, parties, or legislation.</p>
+        </div>
+        <div class="footer-col">
+          <h4>Explore</h4>
+          <ul>
+            <li><a href="lawmakers.html">Lawmakers</a></li>
+            <li><a href="bills.html">Bills &amp; Votes</a></li>
+            <li><a href="compare.html">Compare</a></li>
+            <li><a href="guide.html">Methodology</a></li>
+            <li><a href="schedule.html" aria-current="page">How It Works &amp; Update Schedule</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Accountability</h4>
+          <p style="margin-bottom:0.75rem;">Help us improve the accuracy and usefulness of Votalume.</p>
+          <button class="btn btn-secondary btn-sm trigger-discrepancy-modal" type="button" style="width:100%;">Report a Data Discrepancy</button>
+        </div>
+      </div>
+      <div class="footer-bottom"><div>Votalume is free to use and supported by voluntary contributions.</div><div><a href="index.html">Home</a> · <a href="guide.html#privacy">Privacy</a></div></div>
+    </div>
+  </footer>
+
+  <div id="discrepancy-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="discrepancy-modal-title">
+    <div class="modal-dialog">
+      <div class="modal-header"><h3 id="discrepancy-modal-title">Report a Data Discrepancy</h3><button class="modal-close-btn" aria-label="Close modal">×</button></div>
+      <form id="discrepancy-form">
+        <div class="modal-body">
+          <p style="font-size:0.9rem;color:var(--color-text-secondary);">Send a correction or a suggestion for the Votalume team.</p>
+          <div style="font-size:0.8rem;color:var(--color-text-muted);margin-bottom:0.85rem;">Page: <strong id="discrepancy-current-page">Current Page</strong></div>
+          <div class="form-group" style="margin-bottom:0.75rem;"><label class="form-label" for="discrepancy-record-id">Lawmaker or Roll-Call ID</label><input id="discrepancy-record-id" class="form-input" required placeholder="e.g. H-119-01-084" /></div>
+          <div class="form-group" style="margin-bottom:0.75rem;"><label class="form-label" for="discrepancy-description">Discrepancy Description &amp; Official Source URL</label><textarea id="discrepancy-description" class="form-input" rows="4" required></textarea></div>
+          <div class="form-group" style="margin-bottom:0.75rem;"><label class="form-label" for="discrepancy-user-name">Your Name (Optional)</label><input id="discrepancy-user-name" class="form-input" /></div>
+          <div class="form-group"><label class="form-label" for="discrepancy-user-email">Your Email (Optional)</label><input id="discrepancy-user-email" type="email" class="form-input" /></div>
+          <div id="discrepancy-submit-feedback" role="status" style="display:none;margin-top:0.75rem;font-size:0.9rem;padding:0.75rem;border-radius:4px;"></div>
+        </div>
+        <div class="modal-footer"><button type="submit" id="discrepancy-submit-btn" class="btn btn-primary">Submit Report</button></div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/seed-data.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/schedule-page.js"></script>
+  <script type="text/javascript" src="https://storage.ko-fi.com/cdn/widget/Widget_2.js"></script>
+  <script type="text/javascript">kofiwidget2.init('Support Votalume on Ko-fi', '#72a4f2', 'C8M02B83R2');kofiwidget2.draw();</script>
+</body>
+</html>

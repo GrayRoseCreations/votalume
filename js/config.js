@@ -7,7 +7,7 @@ const VOTALUME_CONFIG = {
   // Brand & Version
   SITE_NAME: "Votalume",
   SITE_TAGLINE: "Shining Light on the Vote",
-  VERSION: "3.4.0",
+  VERSION: "3.5.0",
   AUTHOR: "GrayRoseCreations",
   GITHUB_REPO: "https://github.com/GrayRoseCreations/votalume",
   GITHUB_PROFILE: "https://github.com/GrayRoseCreations",
@@ -15,6 +15,32 @@ const VOTALUME_CONFIG = {
   // Google Sheets Master Database
   SPREADSHEET_ID: "1gcU-CVHfysi37Vtp_aDf6qOUFGUnfrpXpfNDTXBNgaM",
   SHEETS_BASE_URL: "https://docs.google.com/spreadsheets/d/1gcU-CVHfysi37Vtp_aDf6qOUFGUnfrpXpfNDTXBNgaM/gviz/tq?tqx=out:csv",
+  STATE_MASTER_INDEX: {
+    spreadsheetId: "10ZAzeiiSdytD9fJiSRrw27lKLHZM0Q75fRT2gLxLebg",
+    sheetName: "",
+    headers: 1
+  },
+  JURISDICTIONS: {
+    federal: {
+      label: "Federal (U.S. Congress)",
+      type: "federal"
+    },
+    states: {
+      OH: {
+        label: "Ohio (136th General Assembly)",
+        type: "state",
+        code: "OH",
+        spreadsheetId: "1TOKEF8BenVXNaGVNfOs6UQkuWlLZ1hV1kL9Gdtq_0Mw",
+        tabs: {
+          BILLS_SUMMARY: { name: "Bills_Summary", headers: 1 },
+          GOVERNOR_ACTIONS: { name: "Governor_Actions", headers: 1 },
+          HOUSE_SUMMARY: { name: "House_Summary", headers: 1 },
+          SENATE_SUMMARY: { name: "Senate_Summary", headers: 1 },
+          PARTY_COMPARISON: { name: "Party_Comparison", headers: 1 }
+        }
+      }
+    }
+  },
 
   // Tab definitions & header handling
   TABS: {
@@ -34,7 +60,8 @@ const VOTALUME_CONFIG = {
     HOUSE_VOTES_LOG: { name: "House_Votes_Log", headers: 0, lazy: true },
     SENATE_VOTES_LOG: { name: "Senate_Votes_Log", headers: 0, lazy: true },
     // Public audit log: Tab 12 is internal control plane; only public Applied records rendered
-    CHANGE_CONTROL_AND_HEALTH: { name: "Change_Control_And_Health", headers: 1, publicFiltered: true }
+    CHANGE_CONTROL_AND_HEALTH: { name: "Change_Control_And_Health", headers: 1, publicFiltered: true },
+    UPDATE_SCHEDULE_LIVE: { name: "Update_Schedule_Live", headers: 1 }
   },
 
   // Google Doc Neutral Impact Analysis Viewers
@@ -76,10 +103,21 @@ const VOTALUME_CONFIG = {
   },
 
   // Helper to generate the exact CSV fetch URL
-  getSheetCsvUrl: function(tabKey, cacheBust = false) {
-    const tab = this.TABS[tabKey];
-    if (!tab) throw new Error(`Unknown tabKey: ${tabKey}`);
-    const url = `${this.SHEETS_BASE_URL}&sheet=${encodeURIComponent(tab.name)}&headers=${tab.headers}`;
+  getSheetCsvUrl: function(tabKey, cacheBust = false, jurisdictionKey = "federal") {
+    const stateCode = String(jurisdictionKey).match(/^state:(.+)$/i)?.[1]?.toUpperCase();
+    const jurisdiction = stateCode ? this.JURISDICTIONS.states[stateCode] : null;
+    const tab = jurisdiction ? jurisdiction.tabs[tabKey] : this.TABS[tabKey];
+    if (!tab) throw new Error(`Unknown tabKey for ${jurisdictionKey}: ${tabKey}`);
+    const spreadsheetId = jurisdiction?.spreadsheetId || this.SPREADSHEET_ID;
+    const baseUrl = `https://docs.google.com/spreadsheets/d/${spreadsheetId}/gviz/tq?tqx=out:csv`;
+    const url = `${baseUrl}&sheet=${encodeURIComponent(tab.name)}&headers=${tab.headers}`;
+    return cacheBust ? `${url}&t=${Date.now()}` : url;
+  },
+
+  getStateMasterIndexCsvUrl: function(cacheBust = false) {
+    const index = this.STATE_MASTER_INDEX;
+    const sheetQuery = index.sheetName ? `&sheet=${encodeURIComponent(index.sheetName)}` : "";
+    const url = `https://docs.google.com/spreadsheets/d/${index.spreadsheetId}/gviz/tq?tqx=out:csv${sheetQuery}&headers=${index.headers}`;
     return cacheBust ? `${url}&t=${Date.now()}` : url;
   }
 };

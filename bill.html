@@ -153,6 +153,9 @@
             <a id="btn-official-congress-gov" href="#" target="_blank" rel="noopener" class="btn btn-secondary">
               Official Text on Congress.gov ↗
             </a>
+            <a id="btn-official-roll-call-gov" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-secondary official-roll-call-link">
+              Official Roll Call (.gov) ↗
+            </a>
           </div>
         </section>
 
@@ -236,7 +239,7 @@
         </section>
 
         <!-- Searchable Lawmaker Vote Table -->
-        <section style="margin-bottom: 3rem;">
+        <section id="bill-vote-table-section" style="margin-bottom: 3rem;">
           <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
             <div>
               <h2 style="font-size: 1.35rem; margin: 0;">Member Votes Recorded</h2>
@@ -246,7 +249,7 @@
             </div>
 
             <!-- Table Filters -->
-            <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+            <div class="member-vote-filters" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
               <input type="text" id="member-search-input" class="form-input" style="padding: 0.4rem 0.75rem; font-size: 0.85rem;" placeholder="Search lawmaker name..." />
               
               <select id="party-filter-select" class="form-select" style="padding: 0.4rem 0.75rem; font-size: 0.85rem;">
@@ -266,6 +269,7 @@
             </div>
           </div>
 
+          <p id="bill-state-vote-note" class="state-rollcall-note" hidden>Individual legislator roll-call positions are not available in this state data source yet.</p>
           <div class="table-scroll-container">
             <table class="civic-table">
               <thead>

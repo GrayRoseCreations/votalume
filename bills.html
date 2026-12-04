@@ -167,6 +167,20 @@
           </div>
         </div>
 
+        <div class="kitchen-filter-section">
+          <span class="form-label">Kitchen-Table Topics</span>
+          <div class="kitchen-filter-pills" id="kitchen-table-filter" role="group" aria-label="Filter bills by kitchen-table topic">
+            <button type="button" class="kitchen-filter-pill is-active" data-kitchen-tag="ALL" aria-pressed="true">All</button>
+            <button type="button" class="kitchen-filter-pill" data-kitchen-tag="Taxes &amp; Wallet" aria-pressed="false">Taxes &amp; Wallet</button>
+            <button type="button" class="kitchen-filter-pill" data-kitchen-tag="Healthcare Costs" aria-pressed="false">Healthcare Costs</button>
+            <button type="button" class="kitchen-filter-pill" data-kitchen-tag="Schools &amp; Kids" aria-pressed="false">Schools &amp; Kids</button>
+            <button type="button" class="kitchen-filter-pill" data-kitchen-tag="Housing" aria-pressed="false">Housing</button>
+            <button type="button" class="kitchen-filter-pill" data-kitchen-tag="Jobs &amp; Wages" aria-pressed="false">Jobs &amp; Wages</button>
+            <button type="button" class="kitchen-filter-pill" data-kitchen-tag="Public Safety" aria-pressed="false">Public Safety</button>
+            <button type="button" class="kitchen-filter-pill" data-kitchen-tag="Rights &amp; Governance" aria-pressed="false">Rights &amp; Governance</button>
+          </div>
+        </div>
+
         <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid var(--color-border);">
           <div id="bills-count-badge" style="font-size: 0.85rem; color: var(--color-text-muted);">
             Showing all bills
@@ -184,6 +198,13 @@
         <h3>No Bills Match Your Criteria</h3>
         <p>Try resetting the search filters above.</p>
       </div>
+
+      <section id="governor-actions-section" class="card governor-actions-section" aria-labelledby="governor-actions-heading" hidden>
+        <h2 id="governor-actions-heading">Governor Actions</h2>
+        <p class="governor-actions-intro">Vetoes, executive actions, and override activity recorded for this state.</p>
+        <div id="governor-actions-list" class="governor-actions-list"></div>
+        <p id="governor-actions-empty" class="governor-actions-empty" hidden>No governor actions are available yet.</p>
+      </section>
 
     </div>
   </main>

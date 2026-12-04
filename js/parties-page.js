@@ -75,8 +75,18 @@ async function renderParties(scope = "Both") {
 
   const demData = comparisonRowsFor("Democratic");
   const repData = comparisonRowsFor("Republican");
-  renderPartyCard("dem", demData);
-  renderPartyCard("rep", repData);
+  const scopedMembers = [
+    ...(scope === "Senate" ? [] : house.map((member) => ({ ...member, Chamber: "House" }))),
+    ...(scope === "House" ? [] : senate.map((member) => ({ ...member, Chamber: "Senate" })))
+  ];
+  const memberCountFor = (party) => new Set(scopedMembers
+    .filter((member) => partyName(member.Caucus || member.Party) === party)
+    .map((member) => String(member.Member_ID || "").trim().toUpperCase())
+    .filter(Boolean)).size;
+  if (!Number.parseInt(String(demData.Active_Member_Count || ""), 10)) demData.Active_Member_Count = String(memberCountFor("Democratic"));
+  if (!Number.parseInt(String(repData.Active_Member_Count || ""), 10)) repData.Active_Member_Count = String(memberCountFor("Republican"));
+  renderPartyCard("dem", demData, scope);
+  renderPartyCard("rep", repData, scope);
 
   const demIndices = {
     economic: { score: scorePartyMetric(demData.Index_Economic_Fiscal_Pct) },
@@ -96,10 +106,6 @@ async function renderParties(scope = "Both") {
   };
   VotalumeCharts.renderIndicesBarChart("parties-indices-chart", demIndices, "Democratic Caucus", repIndices, "Republican Caucus");
 
-  const scopedMembers = [
-    ...(scope === "Senate" ? [] : house.map((member) => ({ ...member, Chamber: "House" }))),
-    ...(scope === "House" ? [] : senate.map((member) => ({ ...member, Chamber: "Senate" })))
-  ];
   const membersById = new Map();
   scopedMembers.forEach((member) => {
     if (member.Member_ID) membersById.set(String(member.Member_ID).toUpperCase(), member);
@@ -136,10 +142,15 @@ function aggregatePartyRows(rows) {
       : available.reduce((sum, item) => sum + item.value, 0) / available.length;
     aggregated[field] = `${average.toFixed(1)}%`;
   });
+  const ghostVoteCounts = rows.map((row) => Number.parseInt(String(row.Ghost_Or_Voice_Votes_Count || "").trim(), 10))
+    .filter((count) => Number.isFinite(count) && count >= 0);
+  if (ghostVoteCounts.length) {
+    aggregated.Ghost_Or_Voice_Votes_Count = String(ghostVoteCounts.reduce((sum, count) => sum + count, 0));
+  }
   return aggregated;
 }
 
-function renderPartyCard(prefix, data) {
+function renderPartyCard(prefix, data, scope) {
   const setText = (suffix, value) => {
     const element = document.getElementById(`${prefix}-${suffix}`);
     if (element) element.textContent = displayPartyMetric(value);
@@ -163,6 +174,14 @@ function renderPartyCard(prefix, data) {
   ].forEach(([suffix, value]) => setText(suffix, value));
   const bar = document.getElementById(`${prefix}-unity-bar`);
   if (bar) bar.style.width = `${Math.max(0, Math.min(100, scorePartyMetric(data.Party_Unity_Pct) || 0))}%`;
+  const ghostVotes = document.getElementById(`${prefix}-ghost-votes`);
+  const ghostCount = Number.parseInt(String(data.Ghost_Or_Voice_Votes_Count || "").trim(), 10);
+  if (ghostVotes) {
+    ghostVotes.hidden = !Number.isFinite(ghostCount) || ghostCount < 0;
+    ghostVotes.textContent = ghostVotes.hidden ? "" : `Voice/unrecorded votes (${scope}): ${ghostCount}`;
+    ghostVotes.title = "Voice or unrecorded votes do not record each member's individual roll-call position.";
+    ghostVotes.setAttribute("aria-label", ghostVotes.title);
+  }
 }
 
 function parsePercent(value) {

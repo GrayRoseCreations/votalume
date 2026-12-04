@@ -70,6 +70,8 @@ function setupFilterListeners() {
 async function prepareLawmakersList() {
   const house = VotalumeData.getStore().House_Summary || [];
   const senate = VotalumeData.getStore().Senate_Summary || [];
+  const isState = VotalumeData.getActiveJurisdiction().type === "state";
+  const jurisdictionLabel = VotalumeData.getActiveJurisdiction().label;
 
   // Group by Member_ID to identify chamber-switchers
   const map = new Map();
@@ -91,16 +93,21 @@ async function prepareLawmakersList() {
       departureReason: m.Departure_Reason || "Active",
       chamber: "Senate",
       isChamberSwitcher: VotalumeData.hasChamberSwitchBadge(m.Chamber_Switch_Badge),
-      careerTitle: VotalumeData.hasChamberSwitchBadge(m.Chamber_Switch_Badge)
+      careerTitle: isState
+        ? `${m.Chamber || "Senate"} member of ${jurisdictionLabel}`
+        : VotalumeData.hasChamberSwitchBadge(m.Chamber_Switch_Badge)
         ? `U.S. Senator ${m.Term_Window || ""} | U.S. Representative (prior service)`
         : `U.S. Senator (${m.State})`,
-      photoUrl: m.Photo_URL || `https://bioguide.congress.gov/bioguide/photo/${id[0]}/${id}.jpg`,
+      photoUrl: m.Photo_URL || (isState ? "assets/seal-fallback.svg" : `https://bioguide.congress.gov/bioguide/photo/${id[0]}/${id}.jpg`),
       regularAttendance: numericMetric(m.Regular_Attendance_Pct),
       regularAttendancePct: displayMetric(m.Regular_Attendance_Pct),
+      attendanceRatePct: m.Attendance_Rate_Pct || "",
+      keyMissedVotes: m.Key_Missed_Votes || "",
       lameDuckAttendance: numericMetric(m.Lame_Duck_Attendance_Pct || m.Lame_Duck_Attendance),
       lameDuckAttendancePct: displayMetric(m.Lame_Duck_Attendance_Pct || m.Lame_Duck_Attendance),
       partyUnity: numericMetric(m.Party_Unity_Pct || m.Party_Unity),
       partyUnityPct: displayMetric(m.Party_Unity_Pct || m.Party_Unity),
+      partyLineLockstepPct: m.Party_Line_Lockstep_Pct || "",
       crossoverVote: numericMetric(m.Crossover_Vote_Pct || m.Crossover_Vote),
       crossoverVotePct: displayMetric(m.Crossover_Vote_Pct || m.Crossover_Vote)
     });
@@ -114,7 +121,9 @@ async function prepareLawmakersList() {
       // Chamber switcher!
       const existing = map.get(id);
       existing.isChamberSwitcher = true;
-      existing.careerTitle = `U.S. Senator ${existing.termWindow} | U.S. Rep ${m.Term_Window}`;
+      existing.careerTitle = isState
+        ? `${m.Chamber || "Lawmaker"} member of ${jurisdictionLabel}`
+        : `U.S. Senator ${existing.termWindow} | U.S. Rep ${m.Term_Window}`;
       existing.departureReason = "Chamber Switch";
       existing.tags += `; ${m.Tags || ""}; ${m.Yes_Tags || ""}; ${m.No_Tags || ""}`;
     } else {
@@ -131,16 +140,21 @@ async function prepareLawmakersList() {
         departureReason: m.Departure_Reason || "Active",
         chamber: "House",
         isChamberSwitcher: m.Departure_Reason === "Chamber Switch" || VotalumeData.hasChamberSwitchBadge(m.Chamber_Switch_Badge),
-        careerTitle: VotalumeData.hasChamberSwitchBadge(m.Chamber_Switch_Badge)
+        careerTitle: isState
+          ? `${m.Chamber || "House"} member of ${jurisdictionLabel}`
+          : VotalumeData.hasChamberSwitchBadge(m.Chamber_Switch_Badge)
           ? `U.S. Representative ${m.Term_Window || ""} | U.S. Senator (prior service)`
           : `U.S. Representative (${m.State}-${m.District})`,
-        photoUrl: m.Photo_URL || `https://bioguide.congress.gov/bioguide/photo/${id[0]}/${id}.jpg`,
+        photoUrl: m.Photo_URL || (isState ? "assets/seal-fallback.svg" : `https://bioguide.congress.gov/bioguide/photo/${id[0]}/${id}.jpg`),
         regularAttendance: numericMetric(m.Regular_Attendance_Pct),
         regularAttendancePct: displayMetric(m.Regular_Attendance_Pct),
+        attendanceRatePct: m.Attendance_Rate_Pct || "",
+        keyMissedVotes: m.Key_Missed_Votes || "",
         lameDuckAttendance: numericMetric(m.Lame_Duck_Attendance_Pct || m.Lame_Duck_Attendance),
         lameDuckAttendancePct: displayMetric(m.Lame_Duck_Attendance_Pct || m.Lame_Duck_Attendance),
         partyUnity: numericMetric(m.Party_Unity_Pct || m.Party_Unity),
         partyUnityPct: displayMetric(m.Party_Unity_Pct || m.Party_Unity),
+        partyLineLockstepPct: m.Party_Line_Lockstep_Pct || "",
         crossoverVote: numericMetric(m.Crossover_Vote_Pct || m.Crossover_Vote),
         crossoverVotePct: displayMetric(m.Crossover_Vote_Pct || m.Crossover_Vote)
       });
@@ -279,6 +293,7 @@ async function renderLawmakers() {
         <td>
           <span class="badge ${partyBadge}">${displayParty}</span>
           <div style="font-size:0.8rem; color:var(--color-text-secondary); margin-top:0.25rem;">${m.district} • ${m.caucus} Caucus</div>
+          ${VotalumeUI.renderMemberAccountability(m)}
         </td>
         <td>
           <span style="font-size:0.825rem; font-weight:500;">${m.districtLean}</span>

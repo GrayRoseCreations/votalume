@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 async function loadAndRenderBill(rollCallId) {
+  const jurisdiction = VotalumeData.getActiveJurisdiction();
   const bill = await VotalumeData.getBillById(rollCallId);
   const errorContainer = document.getElementById("bill-error-container");
   const contentWrapper = document.getElementById("bill-content-wrapper");
@@ -22,19 +23,21 @@ async function loadAndRenderBill(rollCallId) {
   if (!bill) {
     if (errorContainer) errorContainer.style.display = "block";
     if (contentWrapper) contentWrapper.style.display = "none";
-    document.title = "Roll Call Record Not Found — Votalume";
+    document.title = `${jurisdiction.type === "state" ? "Bill" : "Roll Call"} Record Not Found — Votalume`;
     return;
   }
+  if (errorContainer) errorContainer.style.display = "none";
+  if (contentWrapper) contentWrapper.style.display = "";
 
   const billRollCallId = String(bill.Roll_Call_ID || "");
-  const plainTitle = bill.Plain_English_Title || bill.Bill_Title || bill.Bill_Number || "Congressional vote";
-  const result = bill.Outcome || bill.Result || "Outcome unavailable";
+  const plainTitle = bill.Plain_English_Title || bill.Bill_Title || bill.Bill_Number || "Legislative vote";
+  const result = bill.Outcome || bill.Result || bill.Vote_Result || "Outcome unavailable";
   const quarter = bill.Calendar_Quarter || getCalendarQuarter(bill.Vote_Date);
 
   document.title = `${plainTitle} (${bill.Bill_Number || billRollCallId}) — Votalume`;
 
   // Header Details
-  document.getElementById("bill-chamber-badge").textContent = `${bill.Chamber || "Congress"} Roll Call`;
+  document.getElementById("bill-chamber-badge").textContent = `${bill.Chamber || (jurisdiction.type === "state" ? "State" : "Congress")} ${jurisdiction.type === "state" ? "Bill" : "Roll Call"}`;
   document.getElementById("bill-rollcall-id-badge").textContent = billRollCallId;
 
   const normalizedResult = String(result).trim().toLowerCase();
@@ -98,15 +101,42 @@ async function loadAndRenderBill(rollCallId) {
 
   const congBtn = document.getElementById("btn-official-congress-gov");
   if (congBtn) {
-    const officialUrl = bill.Official_Bill_Link || bill.Congress_Gov_URL || "";
-    congBtn.href = /^https?:\/\//i.test(String(officialUrl)) ? officialUrl : "#";
+    const officialUrl = String(bill.Official_Bill_Link || bill.Congress_Gov_URL || "").trim();
+    let safeOfficialUrl = "";
+    try {
+      const parsed = new URL(officialUrl);
+      if (["http:", "https:"].includes(parsed.protocol) &&
+          (jurisdiction.type !== "state" || /(^|\.)gov$/i.test(parsed.hostname))) {
+        safeOfficialUrl = parsed.href;
+      }
+    } catch (error) {
+      safeOfficialUrl = "";
+    }
+    congBtn.href = safeOfficialUrl || "#";
+    congBtn.textContent = jurisdiction.type === "state" ? "Official Bill Text (.gov) ↗" : "Official Text on Congress.gov ↗";
     congBtn.style.display = congBtn.href === "#" ? "none" : "inline-flex";
+  }
+  const rollCallBtn = document.getElementById("btn-official-roll-call-gov");
+  if (rollCallBtn) {
+    const rollCallLink = VotalumeUI.renderOfficialRollCallLink(bill);
+    const sourceUrl = String(bill.Roll_Call_Source_URL || "").trim();
+    let isGovUrl = false;
+    let officialRollCallUrl = "";
+    try {
+      const parsedUrl = new URL(sourceUrl);
+      isGovUrl = ["http:", "https:"].includes(parsedUrl.protocol) && /(^|\.)gov$/i.test(parsedUrl.hostname);
+      if (isGovUrl) officialRollCallUrl = parsedUrl.href;
+    } catch (error) {
+      isGovUrl = false;
+    }
+    rollCallBtn.href = isGovUrl ? officialRollCallUrl : "#";
+    rollCallBtn.style.display = rollCallLink ? "inline-flex" : "none";
   }
 
   // Party subtotals are not included in Bills_Summary; never print missing sheet fields.
   const partyBreakdown = document.getElementById("bill-party-breakdown-card");
   const hasPartyTotals = ["GOP_Yea", "GOP_Nay", "GOP_Present", "GOP_Not_Voting", "Dem_Yea", "Dem_Nay", "Dem_Present", "Dem_Not_Voting"].every((key) => Number.isFinite(Number(bill[key])));
-  if (partyBreakdown && !hasPartyTotals) partyBreakdown.style.display = "none";
+  if (partyBreakdown) partyBreakdown.style.display = hasPartyTotals && jurisdiction.type !== "state" ? "" : "none";
 
   if (hasPartyTotals) {
   document.getElementById("gop-yea-val").textContent = bill.GOP_Yea;
@@ -135,6 +165,11 @@ async function loadAndRenderBill(rollCallId) {
 function renderTimeline(currentBill) {
   const container = document.getElementById("bill-timeline-container");
   if (!container) return;
+  if (VotalumeData.getActiveJurisdiction().type === "state") {
+    const status = currentBill.Governor_Status || currentBill.Vote_Result || currentBill.Outcome || "Status not listed";
+    container.innerHTML = `<div class="timeline-item"><div class="timeline-dot final-passage"></div><div style="font-weight:700;">Current status</div><div>${VotalumeUI.escapeHtml(status)}</div></div>`;
+    return;
+  }
 
   container.innerHTML = `
     <div class="timeline-item">
@@ -172,6 +207,18 @@ async function renderMemberVotes(bill) {
   const members = bill.Chamber === "Senate" ? senate : house;
 
   const tbody = document.getElementById("bill-member-votes-tbody");
+  const stateNote = document.getElementById("bill-state-vote-note");
+  const voteSection = document.getElementById("bill-vote-table-section");
+  if (VotalumeData.getActiveJurisdiction().type === "state") {
+    if (stateNote) stateNote.hidden = false;
+    voteSection?.querySelector(".table-scroll-container")?.setAttribute("hidden", "");
+    voteSection?.querySelector(".member-vote-filters")?.setAttribute("hidden", "");
+    if (tbody) tbody.innerHTML = "";
+    return;
+  }
+  if (stateNote) stateNote.hidden = true;
+  voteSection?.querySelector(".table-scroll-container")?.removeAttribute("hidden");
+  voteSection?.querySelector(".member-vote-filters")?.removeAttribute("hidden");
   const searchInput = document.getElementById("member-search-input");
   const partySelect = document.getElementById("party-filter-select");
   const voteSelect = document.getElementById("vote-filter-select");
