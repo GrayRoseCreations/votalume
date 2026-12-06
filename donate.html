@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/votalume-stage2.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
 </head>
 <body>
@@ -98,6 +99,7 @@
           <button class="btn btn-secondary btn-sm trigger-discrepancy-modal" type="button" style="width:100%;">Report a Data Discrepancy</button>
         </div>
       </div>
+      <div id="vot-traffic-counter" class="py-2 text-center"></div>
       <div class="footer-bottom"><div>Votalume is free to use and supported by voluntary contributions.</div><div><a href="index.html">Home</a> · <a href="guide.html#privacy">Privacy</a></div></div>
     </div>
   </footer>
@@ -126,5 +128,11 @@
   <script src="js/ui.js"></script>
   <script>document.addEventListener("DOMContentLoaded", async () => { VotalumeUI.initCommon(); await VotalumeData.initCoreData(); });</script>
   <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script><script type='text/javascript'>kofiwidget2.init('Support Votalume on Ko-fi', '#72a4f2', 'C8M02B83R2');kofiwidget2.draw();</script>
+  <script type="module">
+    import { VotalumeAnalytics } from "./js/votalume-analytics.js";
+    VotalumeAnalytics.trackPageView();
+    const badgeMount = document.getElementById("vot-traffic-counter");
+    if (badgeMount) VotalumeAnalytics.renderTrafficBadge(badgeMount);
+  </script>
 </body>
 </html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ballot Checklist - Votalume</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/votalume-stage2.css" />
+</head>
+<body>
+  <header class="site-header"><div class="container header-inner"><a href="index.html" class="brand-wrapper"><span class="brand-name">Votalume</span></a><nav class="primary-nav"><a href="index.html" class="nav-link">Home</a><a href="bills.html" class="nav-link">Bills & Votes</a><a href="compare.html" class="nav-link">Compare</a></nav></div></header>
+  <main class="main-content"><div class="container">
+    <h1>Ballot Verification Checklist</h1>
+    <div id="vot-ballot-checklist"></div>
+    <button id="vot-export-json-btn" class="text-xs border border-slate-300 rounded px-3 py-1 bg-white hover:bg-slate-50" type="button">Download Open JSON Civic Dataset</button>
+  </div></main>
+  <footer class="site-footer"><div class="container"><div id="vot-traffic-counter" class="py-2 text-center"></div><div class="footer-bottom"><div>Votalume is free to use and supported by voluntary contributions.</div><div><a href="index.html">Home</a></div></div></div></footer>
+  <script src="js/config.js"></script>
+  <script type="module">
+    import { VotalumeAnalytics } from "./js/votalume-analytics.js";
+    import { VotalumeStage6Election } from "./js/votalume-stage6-election.js";
+    VotalumeAnalytics.trackPageView();
+    const badgeMount = document.getElementById("vot-traffic-counter");
+    if (badgeMount) VotalumeAnalytics.renderTrafficBadge(badgeMount);
+    VotalumeStage6Election.renderBallotChecklist([], [], document.getElementById("vot-ballot-checklist"));
+    document.getElementById("vot-export-json-btn")?.addEventListener("click", () => VotalumeStage6Election.exportClientJSON([]));
+  </script>
+</body>
+</html>

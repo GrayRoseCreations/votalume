@@ -46,6 +46,11 @@ const VOTALUME_CONFIG = {
   getCongressForDate,
   getCongressCrosswalkPath,
 
+  MASTER_SHEET_ID: "1gcU-CVHfysi37Vtp_aDf6qOUFGUnfrpXpfNDTXBNgaM",
+  STATE_INDEX_SHEET_ID: "10ZAzeiiSdytD9fJiSRrw27lKLHZM0Q75fRT2gLxLebg",
+  OH_SHEET_ID: "1TOKEF8BenVXNaGVNfOs6UQkuWlLZ1hV1kL9Gdtq_0Mw",
+  CACHE_TTL_MS: 15 * 60 * 1000,
+
   // Brand & Version
   SITE_NAME: "Votalume",
   SITE_TAGLINE: "Shining Light on the Vote",

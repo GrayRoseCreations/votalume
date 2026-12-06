@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/votalume-stage2.css" />
 
   <!-- CDN Dependencies -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -97,10 +98,14 @@
     <div class="container">
       
       <div style="margin-bottom: 2rem;">
+        <div id="vot-jurisdiction-switcher" class="mb-4"></div>
+        <div id="vot-governor-actions"></div>
         <h1>Bills & Recorded Roll Calls</h1>
         <p style="color: var(--color-text-secondary); max-width: 800px; font-size: 1.05rem;">
           Filter major legislative enactments, omnibus spending bills, procedural cloture votes, and nominations. Each record links directly to official Congressional records and comprehensive neutral impact analyses.
         </p>
+        <div id="vot-ghost-banner"></div>
+        <div id="vot-filter-bar" class="filter-bar"></div>
       </div>
 
       <!-- Filters Strip -->
@@ -167,6 +172,20 @@
           </div>
         </div>
 
+        <div class="flex items-center gap-4 text-xs mt-2 pt-2 border-t border-slate-200">
+          <label class="flex items-center gap-1 cursor-pointer" for="vot-toggle-policy-only">
+            <input type="checkbox" id="vot-toggle-policy-only" class="rounded" />
+            <span>Policy-Substantive Only (Exclude Procedural Maneuvers)</span>
+          </label>
+          <select id="vot-select-income-tier" class="border rounded p-1">
+            <option value="ALL">All Household Income Brackets</option>
+            <option value="UNDER_50K">Under $50k</option>
+            <option value="50K_150K">$50k - $150k</option>
+            <option value="150K_400K">$150k - $400k</option>
+            <option value="OVER_400K">$400k+</option>
+          </select>
+        </div>
+
         <div class="kitchen-filter-section">
           <span class="form-label">Kitchen-Table Topics</span>
           <div class="kitchen-filter-pills" id="kitchen-table-filter" role="group" aria-label="Filter bills by kitchen-table topic">
@@ -190,6 +209,8 @@
       </div>
 
       <!-- Bills List -->
+      <div id="vot-bills-feed"></div>
+      <div id="vot-members-feed"></div>
       <div id="bills-grid" style="display: flex; flex-direction: column; gap: 1.5rem;">
         <!-- Populated via JS -->
       </div>
@@ -263,6 +284,7 @@
       </div>
 
       <div class="footer-bottom">
+        <div id="vot-traffic-counter" class="py-2 text-center"></div>
         <div>
           © 2026 Votalume Civic Project by <a href="https://github.com/GrayRoseCreations" target="_blank" rel="noopener">GrayRoseCreations</a>. Public domain Congressional portraits curated via <code>@unitedstates</code> / Bioguide.
         </div>
@@ -345,6 +367,20 @@
     </div>
   </div>
 
+  <div id="vot-modal-discrepancy" class="vot-modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="vot-discrepancy-title">
+    <div class="vot-modal-card">
+      <h3 id="vot-discrepancy-title" class="text-base font-bold mb-2">Report Record Discrepancy</h3>
+      <form id="vot-modal-form">
+        <input type="hidden" id="vot-discrepancy-bill-id" />
+        <textarea id="vot-discrepancy-notes" class="w-full border p-2 text-sm rounded mb-3" rows="4" placeholder="Detail any discrepancy against official .gov roll calls..." required></textarea>
+        <div class="flex justify-end gap-2">
+          <button type="button" id="vot-modal-close" class="px-3 py-1 bg-slate-200 text-xs rounded">Cancel</button>
+          <button type="submit" class="px-3 py-1 bg-slate-900 text-white text-xs rounded">Submit Audit Report</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Scripts -->
   <script src="js/config.js"></script>
   <script src="js/seed-data.js"></script>
@@ -355,5 +391,27 @@
   <script src="js/ui.js"></script>
   <script src="js/bills-page.js"></script>
   <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script><script type='text/javascript'>kofiwidget2.init('Support me on Ko-fi', '#72a4f2', 'C8M02B83R2');kofiwidget2.draw();</script>
+  <script type="module">
+    import { VotalumeAnalytics } from "./js/votalume-analytics.js";
+    import { VotalumeStage2UI } from "./js/votalume-stage2-ui.js";
+    import { VotalumeStage5States } from "./js/votalume-stage5-states.js";
+    VotalumeAnalytics.trackPageView();
+    const badgeMount = document.getElementById("vot-traffic-counter");
+    if (badgeMount) VotalumeAnalytics.renderTrafficBadge(badgeMount);
+    const stage2 = new VotalumeStage2UI();
+    stage2.initialize();
+    document.getElementById("vot-toggle-policy-only")?.addEventListener("change", () => stage2.renderBills());
+    document.getElementById("vot-select-income-tier")?.addEventListener("change", () => stage2.renderBills());
+    const stateEngine = new VotalumeStage5States();
+    stateEngine.renderJurisdictionSwitcher(document.getElementById("vot-jurisdiction-switcher"), async stateId => {
+      if (stateId === "OH") {
+        const data = await stateEngine.loadStateData("OH");
+        stateEngine.renderGovernorActions(data?.governorActions, document.getElementById("vot-governor-actions"));
+      } else {
+        const governorMount = document.getElementById("vot-governor-actions");
+        if (governorMount) governorMount.innerHTML = "";
+      }
+    });
+  </script>
 </body>
 </html>

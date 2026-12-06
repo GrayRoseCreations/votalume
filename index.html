@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/components.css" />
   <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/votalume-stage2.css" />
 
   <!-- CDN Dependencies -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
@@ -105,6 +106,18 @@
       <!-- Hero Section -->
       <section class="hero-section">
         <div class="hero-content">
+          <div id="vot-jurisdiction-switcher" class="mb-4"></div>
+          <div id="vot-governor-actions"></div>
+          <div id="vot-location-widget" class="bg-slate-100 p-3 rounded mb-4 flex items-center gap-3">
+            <label for="vot-zip-input" class="text-xs font-semibold text-slate-700">Find Your Lawmakers:</label>
+            <input type="text" id="vot-zip-input" class="border p-1 text-xs rounded w-24" placeholder="Enter ZIP" maxlength="5" />
+            <button type="button" id="vot-zip-btn" class="bg-slate-900 text-white text-xs px-3 py-1 rounded">Locate</button>
+            <span id="vot-user-dist-pill" class="text-xs text-slate-500"></span>
+          </div>
+          <div id="vot-ghost-banner"></div>
+          <div id="vot-filter-bar" class="filter-bar"></div>
+          <div id="vot-bills-feed"></div>
+          <div id="vot-members-feed"></div>
           <div class="hero-subtitle-badge">Independent Legislative Accountability</div>
           <h1 class="hero-title">See How Your Representatives Actually Vote — In Plain English.</h1>
           <p class="hero-lead">
@@ -338,6 +351,7 @@
       </div>
 
       <div class="footer-bottom">
+        <div id="vot-traffic-counter" class="py-2 text-center"></div>
         <div>
           © 2026 Votalume Civic Project by <a href="https://github.com/GrayRoseCreations" target="_blank" rel="noopener">GrayRoseCreations</a>. Public domain Congressional portraits curated via <code>@unitedstates</code> / Bioguide.
         </div>
@@ -435,5 +449,36 @@
   <script src="js/delegation-finder.js"></script>
   <script src="js/index-page.js"></script>
   <script type='text/javascript' src='https://storage.ko-fi.com/cdn/widget/Widget_2.js'></script><script type='text/javascript'>kofiwidget2.init('Support me on Ko-fi', '#72a4f2', 'C8M02B83R2');kofiwidget2.draw();</script>
+  <script type="module">
+    import { VotalumeAnalytics } from "./js/votalume-analytics.js";
+    import { VotalumeStage2UI } from "./js/votalume-stage2-ui.js";
+    import { VotalumeStage3Personalize } from "./js/votalume-stage3-personalize.js";
+    import { VotalumeStage5States } from "./js/votalume-stage5-states.js";
+
+    VotalumeAnalytics.trackPageView();
+    const badgeMount = document.getElementById("vot-traffic-counter");
+    if (badgeMount) VotalumeAnalytics.renderTrafficBadge(badgeMount);
+    new VotalumeStage2UI().initialize();
+
+    const personalize = new VotalumeStage3Personalize();
+    const pill = document.getElementById("vot-user-dist-pill");
+    if (personalize.userLocation.zip && pill) pill.textContent = `${personalize.userLocation.state}-${personalize.userLocation.district || "District pending"}`;
+    document.getElementById("vot-zip-btn")?.addEventListener("click", async () => {
+      const zip = document.getElementById("vot-zip-input").value;
+      await personalize.resolveDistrictFromZip(zip);
+      if (pill) pill.textContent = personalize.userLocation.state ? `${personalize.userLocation.state}-${personalize.userLocation.district || "01"}` : "ZIP location unavailable";
+    });
+
+    const stateEngine = new VotalumeStage5States();
+    stateEngine.renderJurisdictionSwitcher(document.getElementById("vot-jurisdiction-switcher"), async stateId => {
+      if (stateId === "OH") {
+        const data = await stateEngine.loadStateData("OH");
+        stateEngine.renderGovernorActions(data?.governorActions, document.getElementById("vot-governor-actions"));
+      } else {
+        const governorMount = document.getElementById("vot-governor-actions");
+        if (governorMount) governorMount.innerHTML = "";
+      }
+    });
+  </script>
 </body>
 </html>
