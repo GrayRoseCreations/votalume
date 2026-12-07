@@ -3,9 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Compare Lawmakers Side-by-Side — Votalume</title>
-  <meta name="description" content="Compare any two Congressional lawmakers side-by-side across attendance, composite policy indices, financial disclosures, and vote disagreements." />
-  <meta name="author" content="GrayRoseCreations" />
+  <title>Compare Lawmakers &amp; Accountability Receipts — Votalume</title>
+  <meta name="description" content="Compare congressional and state lawmakers side-by-side: attendance records, party-line loyalty, campaign funding sources, and enactment rates." />
+  <link rel="canonical" href="https://grayrosecreations.github.io/votalume/compare.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://grayrosecreations.github.io/votalume/compare.html" />
+  <meta property="og:title" content="Compare Lawmakers &amp; Accountability Receipts — Votalume" />
+  <meta property="og:description" content="Compare congressional and state lawmakers side-by-side: attendance records, party-line loyalty, campaign funding sources, and enactment rates." />
+  <meta property="og:site_name" content="Votalume" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://grayrosecreations.github.io/votalume/compare.html" />
+  <meta name="twitter:title" content="Compare Lawmakers &amp; Accountability Receipts — Votalume" />
+  <meta name="twitter:description" content="Compare congressional and state lawmakers side-by-side: attendance records, party-line loyalty, campaign funding sources, and enactment rates." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 
   <!-- Fonts -->
@@ -69,6 +78,7 @@
         <a href="bills.html" class="nav-link">Bills & Votes</a>
         <a href="parties.html" class="nav-link">Parties</a>
         <a href="compare.html" class="nav-link active">Compare</a>
+        <a href="states.html" class="nav-link">States</a>
         <a href="quiz.html" class="nav-link">Alignment Quiz</a>
         <a href="guide.html" class="nav-link">Tags & Methodology</a>
       </nav>
@@ -110,6 +120,8 @@
           Compare any two Members of Congress across their six composite policy indices, attendance consistency, financial disclosures, and the specific roll calls where they disagreed.
         </p>
       </div>
+
+      <div class="flex items-center gap-2 mb-4"><button type="button" id="vot-print-ballot-btn" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold">Print Take-to-the-Polls Cheat Sheet</button><button type="button" id="vot-export-csv-btn" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold">Export Receipts (.csv)</button></div>
 
       <!-- Selectors Card -->
       <div class="card" style="margin-bottom: 2rem; padding: 1.5rem;">
@@ -393,10 +405,12 @@
   <script type="module">
     import { VotalumeAnalytics } from "./js/votalume-analytics.js";
     import { VotalumeStage3Personalize } from "./js/votalume-stage3-personalize.js";
+    import { VotalumeStage6OneStop } from "./js/votalume-stage6-onestop.js";
     VotalumeAnalytics.trackPageView();
     const badgeMount = document.getElementById("vot-traffic-counter");
     if (badgeMount) VotalumeAnalytics.renderTrafficBadge(badgeMount);
     const personalize = new VotalumeStage3Personalize();
+    new VotalumeStage6OneStop().initializeCommandCenter();
     const pill = document.getElementById("vot-user-dist-pill");
     if (personalize.userLocation.zip && pill) pill.textContent = `${personalize.userLocation.state}-${personalize.userLocation.district}`;
     document.getElementById("vot-zip-btn")?.addEventListener("click", async () => {

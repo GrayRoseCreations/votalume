@@ -91,6 +91,13 @@ const VOTALUME_CONFIG = {
 
   // Tab definitions & header handling
   TABS: {
+    STATES_REGISTRY: "States_Registry",
+    ZIP_CROSSWALK: "District_ZIP_Crosswalk",
+    STATE_POLICY_BENCHMARKS: "State_Policy_Benchmarks",
+    OH_BILLS: "Bills_Summary",
+    OH_HOUSE: "House_Summary",
+    OH_SENATE: "Senate_Summary",
+    OH_GOVERNOR: "Governor_Actions",
     BILLS_SUMMARY: { name: "Bills_Summary", headers: 1 },
     HOUSE_SUMMARY: { name: "House_Summary", headers: 1 },
     SENATE_SUMMARY: { name: "Senate_Summary", headers: 1 },

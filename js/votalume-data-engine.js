@@ -115,7 +115,16 @@ export class VotalumeDataEngine {
       rosterUrl: row[C.ROLL_CALL_ROSTER_URL] || "https://www.congress.gov",
       moralFlags: (row[C.MORAL_AND_EQUITY_FLAGS] || "").split(",").map(value => value.trim()).filter(Boolean),
       communityEquity: row[C.COMMUNITY_EQUITY_SUMMARY] || "",
-      donorContext: row[C.DONOR_CONTEXT_NOTE] || ""
+      donorContext: row[C.DONOR_CONTEXT_NOTE] || "",
+      lifecycleStatus: row[25] || "INTRODUCED",
+      accountabilityTheme: row[26] || "",
+      potentialHarmSummary: row[27] || "",
+      voteSplitByParty: row[28] || "",
+      rollCallRosterUrl: row[29] || "",
+      primarySponsor: row[30] || "",
+      bipartisanCosponsorsCount: row[31] || "",
+      committeeName: row[32] || "",
+      fiscalCostScore: row[33] || ""
     };
   }
 
@@ -131,7 +140,14 @@ export class VotalumeDataEngine {
       maverickPct: parseFloat(row[14]) || 0,
       strategicAbstentions: parseInt(row[28], 10) || 0,
       topDonorSector: row[30] || "General Individual Donors",
-      missedVotesDetails: row[25] || ""
+      missedVotesDetails: row[25] || "",
+      transparencyOversightVotes: row[40] || "",
+      fairnessDignityRecord: row[41] || "",
+      strategicAbstentionCount: row[42] || "",
+      topDonorIndustries: row[43] || "",
+      pacVsSmallDollarPct: row[44] || "",
+      billsSponsoredVsEnacted: row[45] || "",
+      officialContactUrl: row[46] || ""
     };
   }
 

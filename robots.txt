@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://grayrosecreations.github.io/votalume/sitemap.xml

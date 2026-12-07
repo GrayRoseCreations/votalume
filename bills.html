@@ -3,9 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bills & Roll Calls — Votalume</title>
-  <meta name="description" content="Explore recorded Congressional roll-call votes, neutral impact analyses, decisive margin bills, and bipartisan consensus tallies." />
-  <meta name="author" content="GrayRoseCreations" />
+  <title>Bills Feed &amp; Legislative Impact Receipts — Votalume</title>
+  <meta name="description" content="Plain-English breakdowns of congressional and state bills. Discover what Yes, No, and Missed votes mean for your wallet, healthcare, and rights." />
+  <link rel="canonical" href="https://grayrosecreations.github.io/votalume/bills.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://grayrosecreations.github.io/votalume/bills.html" />
+  <meta property="og:title" content="Bills Feed &amp; Legislative Impact Receipts — Votalume" />
+  <meta property="og:description" content="Plain-English breakdowns of congressional and state bills. Discover what Yes, No, and Missed votes mean for your wallet, healthcare, and rights." />
+  <meta property="og:site_name" content="Votalume" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://grayrosecreations.github.io/votalume/bills.html" />
+  <meta name="twitter:title" content="Bills Feed &amp; Legislative Impact Receipts — Votalume" />
+  <meta name="twitter:description" content="Plain-English breakdowns of congressional and state bills. Discover what Yes, No, and Missed votes mean for your wallet, healthcare, and rights." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 
   <!-- Fonts -->
@@ -69,6 +78,7 @@
         <a href="bills.html" class="nav-link active">Bills & Votes</a>
         <a href="parties.html" class="nav-link">Parties</a>
         <a href="compare.html" class="nav-link">Compare</a>
+        <a href="states.html" class="nav-link">States</a>
         <a href="quiz.html" class="nav-link">Alignment Quiz</a>
         <a href="guide.html" class="nav-link">Tags & Methodology</a>
       </nav>
@@ -395,6 +405,7 @@
     import { VotalumeAnalytics } from "./js/votalume-analytics.js";
     import { VotalumeStage2UI } from "./js/votalume-stage2-ui.js";
     import { VotalumeStage5States } from "./js/votalume-stage5-states.js";
+    import { VotalumeStage6OneStop } from "./js/votalume-stage6-onestop.js";
     VotalumeAnalytics.trackPageView();
     const badgeMount = document.getElementById("vot-traffic-counter");
     if (badgeMount) VotalumeAnalytics.renderTrafficBadge(badgeMount);
@@ -403,6 +414,7 @@
     document.getElementById("vot-toggle-policy-only")?.addEventListener("change", () => stage2.renderBills());
     document.getElementById("vot-select-income-tier")?.addEventListener("change", () => stage2.renderBills());
     const stateEngine = new VotalumeStage5States();
+    new VotalumeStage6OneStop().initializeCommandCenter();
     stateEngine.renderJurisdictionSwitcher(document.getElementById("vot-jurisdiction-switcher"), async stateId => {
       if (stateId === "OH") {
         const data = await stateEngine.loadStateData("OH");

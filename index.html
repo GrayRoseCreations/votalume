@@ -3,9 +3,32 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Votalume — Shining Light on the Vote | Nonpartisan Civic Legislative Accountability</title>
-  <meta name="description" content="Official, nonpartisan civic legislative accountability platform tracking Congressional roll calls, composite policy indices, attendance drop-offs, and financial sector overlaps." />
-  <meta name="author" content="GrayRoseCreations" />
+  <title>Votalume — Public Civic Intelligence &amp; Legislative Tracking</title>
+  <meta name="description" content="Non-partisan, plain-English legislative tracking for federal and state government. Understand real votes, governor actions, and lawmaker attendance without political bias." />
+  <link rel="canonical" href="https://grayrosecreations.github.io/votalume/index.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://grayrosecreations.github.io/votalume/index.html" />
+  <meta property="og:title" content="Votalume — Public Civic Intelligence &amp; Legislative Tracking" />
+  <meta property="og:description" content="Non-partisan, plain-English legislative tracking for federal and state government. Understand real votes, governor actions, and lawmaker attendance without political bias." />
+  <meta property="og:site_name" content="Votalume" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://grayrosecreations.github.io/votalume/index.html" />
+  <meta name="twitter:title" content="Votalume — Public Civic Intelligence &amp; Legislative Tracking" />
+  <meta name="twitter:description" content="Non-partisan, plain-English legislative tracking for federal and state government. Understand real votes, governor actions, and lawmaker attendance without political bias." />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "name": "Votalume",
+    "url": "https://grayrosecreations.github.io/votalume/",
+    "description": "Public Civic Intelligence Engine providing non-partisan legislative tracking, bill impact translations, and lawmaker accountability.",
+    "potentialAction": {
+      "@type": "SearchAction",
+      "target": "https://grayrosecreations.github.io/votalume/bills.html?q={search_term_string}",
+      "query-input": "required name=search_term_string"
+    }
+  }
+  </script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 
   <!-- Fonts -->
@@ -70,6 +93,7 @@
         <a href="bills.html" class="nav-link">Bills & Votes</a>
         <a href="parties.html" class="nav-link">Parties</a>
         <a href="compare.html" class="nav-link">Compare</a>
+        <a href="states.html" class="nav-link">States</a>
         <a href="quiz.html" class="nav-link">Alignment Quiz</a>
         <a href="guide.html" class="nav-link">Tags & Methodology</a>
       </nav>
@@ -454,6 +478,7 @@
     import { VotalumeStage2UI } from "./js/votalume-stage2-ui.js";
     import { VotalumeStage3Personalize } from "./js/votalume-stage3-personalize.js";
     import { VotalumeStage5States } from "./js/votalume-stage5-states.js";
+    import { VotalumeStage6OneStop } from "./js/votalume-stage6-onestop.js";
 
     VotalumeAnalytics.trackPageView();
     const badgeMount = document.getElementById("vot-traffic-counter");
@@ -470,6 +495,7 @@
     });
 
     const stateEngine = new VotalumeStage5States();
+    new VotalumeStage6OneStop().initializeCommandCenter();
     stateEngine.renderJurisdictionSwitcher(document.getElementById("vot-jurisdiction-switcher"), async stateId => {
       if (stateId === "OH") {
         const data = await stateEngine.loadStateData("OH");

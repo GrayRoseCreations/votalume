@@ -3,7 +3,18 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Ballot Checklist - Votalume</title>
+  <title>Printable Take-to-the-Polls Ballot Guide — Votalume</title>
+  <meta name="description" content="Generate a customized, printable ballot guide tailored to your ZIP code and district. Non-partisan records and campaign finance disclosures in your pocket." />
+  <link rel="canonical" href="https://grayrosecreations.github.io/votalume/ballot.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://grayrosecreations.github.io/votalume/ballot.html" />
+  <meta property="og:title" content="Printable Take-to-the-Polls Ballot Guide — Votalume" />
+  <meta property="og:description" content="Generate a customized, printable ballot guide tailored to your ZIP code and district. Non-partisan records and campaign finance disclosures in your pocket." />
+  <meta property="og:site_name" content="Votalume" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:url" content="https://grayrosecreations.github.io/votalume/ballot.html" />
+  <meta name="twitter:title" content="Printable Take-to-the-Polls Ballot Guide — Votalume" />
+  <meta name="twitter:description" content="Generate a customized, printable ballot guide tailored to your ZIP code and district. Non-partisan records and campaign finance disclosures in your pocket." />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
   <link rel="stylesheet" href="css/main.css" />
   <link rel="stylesheet" href="css/components.css" />
@@ -11,9 +22,10 @@
   <link rel="stylesheet" href="css/votalume-stage2.css" />
 </head>
 <body>
-  <header class="site-header"><div class="container header-inner"><a href="index.html" class="brand-wrapper"><span class="brand-name">Votalume</span></a><nav class="primary-nav"><a href="index.html" class="nav-link">Home</a><a href="bills.html" class="nav-link">Bills & Votes</a><a href="compare.html" class="nav-link">Compare</a></nav></div></header>
+  <header class="site-header"><div class="container header-inner"><a href="index.html" class="brand-wrapper"><span class="brand-name">Votalume</span></a><nav class="primary-nav"><a href="index.html" class="nav-link">Home</a><a href="bills.html" class="nav-link">Bills & Votes</a><a href="compare.html" class="nav-link">Compare</a><a href="states.html" class="nav-link">States</a><a href="trends.html" class="nav-link">Trends</a><a href="donate.html" class="nav-link">Donate</a></nav></div></header>
   <main class="main-content"><div class="container">
     <h1>Ballot Verification Checklist</h1>
+    <div class="flex items-center gap-2 mb-4"><button type="button" id="vot-print-ballot-btn" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded text-xs font-semibold">Print Take-to-the-Polls Cheat Sheet</button><button type="button" id="vot-export-csv-btn" class="px-3 py-1.5 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 rounded text-xs font-semibold">Export Receipts (.csv)</button></div>
     <div id="vot-ballot-checklist"></div>
     <button id="vot-export-json-btn" class="text-xs border border-slate-300 rounded px-3 py-1 bg-white hover:bg-slate-50" type="button">Download Open JSON Civic Dataset</button>
   </div></main>
@@ -22,10 +34,12 @@
   <script type="module">
     import { VotalumeAnalytics } from "./js/votalume-analytics.js";
     import { VotalumeStage6Election } from "./js/votalume-stage6-election.js";
+    import { VotalumeStage6OneStop } from "./js/votalume-stage6-onestop.js";
     VotalumeAnalytics.trackPageView();
     const badgeMount = document.getElementById("vot-traffic-counter");
     if (badgeMount) VotalumeAnalytics.renderTrafficBadge(badgeMount);
     VotalumeStage6Election.renderBallotChecklist([], [], document.getElementById("vot-ballot-checklist"));
+    new VotalumeStage6OneStop().initializeCommandCenter();
     document.getElementById("vot-export-json-btn")?.addEventListener("click", () => VotalumeStage6Election.exportClientJSON([]));
   </script>
 </body>
