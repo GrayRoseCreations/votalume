@@ -929,6 +929,7 @@ const VotalumeUI = (function() {
   function hasDisplayValue(value) {
     const text = String(value ?? "").trim();
     return Boolean(text) &&
+      !/^(?:undefined|null|nan)$/i.test(text) &&
       !/^(?:not enough votes yet|not available|n\/a|(?:pending|awaiting)\b.*\bbackfill\b|backfill pending)$/i.test(text);
   }
 

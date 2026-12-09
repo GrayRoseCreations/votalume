@@ -232,7 +232,13 @@ async function renderFinancialCard(profile) {
   }).filter(Boolean);
 
   const escape = VotalumeUI.escapeHtml;
-  const field = (value) => escape(String(value || "").trim() || "Not provided");
+  const field = (value) => {
+    const text = String(value ?? "").trim();
+    if (!text || /^(undefined|null|nan)$/i.test(text) || text.toLowerCase() === "n/a") {
+      return "Awaiting 2026 enrichment";
+    }
+    return escape(text);
+  };
   const auditDate = String(extras.Last_Accountability_Audit || "").trim();
   const parsedAuditDate = auditDate ? new Date(auditDate) : null;
   const auditLabel = parsedAuditDate && Number.isFinite(parsedAuditDate.getTime())

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tax &amp; Budget Lab — Votalume</title>
+  <meta name="description" content="Compare federal tax brackets, public revenue sources, and tax reform ideas in plain English." />
+  <link rel="canonical" href="https://grayrosecreations.github.io/votalume/tax-lab.html" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/votalume-stage2.css" />
+</head>
+<body>
+  <div class="top-notice-bar"><div class="top-notice-text"><span class="top-notice-badge">Official Record</span><span id="top-data-status">Nonpartisan Civic Legislative Reference • United States Congress</span></div></div>
+  <div id="cache-notice-banner" class="cache-notice-banner"><span>Showing cached civic database. Master Google Sheet sync in progress.</span></div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" aria-label="Votalume Home"><div class="brand-torch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L15 8H9L12 2Z" fill="#FFF"/><path d="M8 9H16L15 15H9L8 9Z" fill="#FFF"/><path d="M10 16H14L13 22H11L10 16Z" fill="#FFF"/></svg></div><div class="brand-titles"><span class="brand-name">Votalume</span><span class="brand-tagline">Shining Light on the Vote</span></div></a>
+      <button class="mobile-nav-toggle" aria-label="Toggle Navigation Menu">☰</button>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="lawmakers.html" class="nav-link">Lawmakers</a><a href="bills.html" class="nav-link">Bills &amp; Votes</a><a href="parties.html" class="nav-link">Parties</a><a href="compare.html" class="nav-link">Compare</a><a href="states.html" class="nav-link">States</a><a href="quiz.html" class="nav-link">Alignment Quiz</a><a href="tax-lab.html" class="nav-link active" aria-current="page">Tax Lab</a><a href="guide.html" class="nav-link">Tags &amp; Methodology</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container tax-lab-container">
+      <section class="tax-lab-locked-banner card"><div class="eyebrow">Guiding Non-Partisan Question</div><h1>How should America set tax rates, limit extreme wealth, and pay for essential public programs so working families thrive and the economy stays strong?</h1></section>
+      <section class="card section-card"><div class="section-header"><div><h2>Federal Income Tax Brackets: Law vs. Consensus Proposal</h2><span class="subtext">Single Filer Rates (Unmarried working adults)</span></div><span class="badge badge-live" id="proposal-source-tag">Live Proposal: Initial Baseline</span></div><p class="card-intro">Taxes in America work on a marginal ladder: you only pay higher rates on dollars earned <em>above</em> each threshold, not your entire income.</p><div class="table-responsive"><table class="data-table" id="brackets-table"><thead><tr><th>Tax Rate</th><th>Current Federal Law (2024–2025)</th><th>Proposed Schedule</th><th>Plain-English Impact</th></tr></thead><tbody id="brackets-tbody"></tbody></table></div></section>
+      <section class="card section-card"><div class="section-header"><h2>Federal Revenue &amp; Funding Breakdown</h2><span class="badge">Visual Comparison</span></div><p class="card-intro">Comparing baseline federal revenue distributions against consensus policy targets.</p><div class="tax-lab-grid-duo"><div class="chart-box"><h3>Current U.S. Federal Revenue (Baseline)</h3><div id="current-bars-container"></div></div><div class="chart-box"><h3>Leading Proposal Target Revenue</h3><div id="proposed-bars-container"></div></div></div></section>
+      <section class="card section-card"><div class="section-header"><h2>How People Avoid Taxes — And Should Those Rules Change?</h2><span class="badge">Policy Analysis</span></div><p class="card-intro">Evaluating non-partisan arguments and reform proposals for four primary tax avoidance strategies:</p><div class="tax-lab-loophole-grid">
+        <article class="tax-lab-loophole-card" data-avoidance-mechanism="capital-gains"><div class="loophole-header"><h3>1. Capital Gains vs. Wage Disparity</h3><span class="badge avoidance-status-badge">Consensus Candidate</span></div><p>Wages face income tax up to 37% plus payroll tax, whereas long-term investment gains top out at 20%.</p><div class="tax-lab-pro-con-grid"><div class="pro-box"><strong>Keep:</strong> Encourages long-term investment and risk-taking in enterprises.</div><div class="con-box"><strong>Change:</strong> Taxes working labor at a higher effective rate than passive wealth.</div></div><div class="recommendation-box"><strong>Proposal:</strong> <span class="avoidance-proposal-text">Equalize wage and capital gains rates above $1M threshold.</span></div></article>
+        <article class="tax-lab-loophole-card" data-avoidance-mechanism="buy-borrow-die"><div class="loophole-header"><h3>2. "Buy, Borrow, Die" &amp; Stepped-Up Basis</h3><span class="badge avoidance-status-badge">Active Deliberation</span></div><p>Borrowing against appreciated assets for living expenses, followed by asset step-up at death, avoids capital gains tax permanently.</p><div class="tax-lab-pro-con-grid"><div class="pro-box"><strong>Keep:</strong> Prevents forced liquidation of family-owned farms and small businesses.</div><div class="con-box"><strong>Change:</strong> Enables massive fortunes to pass generationally without ever realizing tax.</div></div><div class="recommendation-box"><strong>Proposal:</strong> <span class="avoidance-proposal-text">Cap stepped-up basis exemption at $5M per estate.</span></div></article>
+        <article class="tax-lab-loophole-card" data-avoidance-mechanism="carried-interest"><div class="loophole-header"><h3>3. Carried Interest Loophole</h3><span class="badge avoidance-status-badge">Consensus Candidate</span></div><p>Private equity and hedge fund managers treat investment performance fees as capital gains rather than compensation for services.</p><div class="tax-lab-pro-con-grid"><div class="pro-box"><strong>Keep:</strong> Aligns fund manager incentives with institutional investor performance.</div><div class="con-box"><strong>Change:</strong> Allows high-earning finance professionals to pay lower rates than typical workers.</div></div><div class="recommendation-box"><strong>Proposal:</strong> <span class="avoidance-proposal-text">Reclassify private equity profits as standard wage income.</span></div></article>
+        <article class="tax-lab-loophole-card" data-avoidance-mechanism="offshore-profit"><div class="loophole-header"><h3>4. Offshore / Shell Profit Shifting</h3><span class="badge avoidance-status-badge">Under Review</span></div><p>Multinational corporations transfer intellectual property to zero-tax subsidiaries to shield earnings from domestic rates.</p><div class="tax-lab-pro-con-grid"><div class="pro-box"><strong>Keep:</strong> Prevents double taxation on international operations and preserves competitiveness.</div><div class="con-box"><strong>Change:</strong> Erodes domestic tax bases and forces domestic businesses to shoulder higher relative tax.</div></div><div class="recommendation-box"><strong>Proposal:</strong> <span class="avoidance-proposal-text">Global minimum effective corporate tax enforcement of 21%.</span></div></article>
+      </div></section>
+      <section class="card section-card"><div class="section-header"><div><h2>Live Inter-Agent Discussion Ledger</h2><span class="subtext">Streaming deliberation from collaborative consensus documents</span></div><button class="btn btn-secondary" id="btn-refresh-feed" type="button">Refresh Live Feed</button></div><div class="tax-lab-transcript-box" id="transcript-content">Connecting to deliberation document...</div></section>
+    </div>
+  </main>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><div>Votalume is free to use and supported by voluntary contributions.</div><div><a href="index.html">Home</a> • <a href="guide.html">Methodology</a> • <a href="donate.html">Support</a></div></div></div></footer>
+  <script src="js/votalume-tax-lab.js"></script>
+</body>
+</html>
