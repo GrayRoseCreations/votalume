@@ -128,6 +128,27 @@ export class VotalumeDataEngine {
     };
   }
 
+  static normalizeRedistricting(row) {
+    return {
+      state: row[0] || "",
+      cycleYear: row[1] || "",
+      enactedDSeats: parseInt(row[2], 10) || 0,
+      enactedRSeats: parseInt(row[3], 10) || 0,
+      fairDSeats: parseInt(row[4], 10) || 0,
+      fairRSeats: parseInt(row[5], 10) || 0,
+      netShiftParty: row[6] || "",
+      netShiftSeats: parseInt(row[7], 10) || 0,
+      efficiencyGapPct: row[8] || "",
+      compactnessScore: row[9] || "",
+      crackedCounties: row[10] || "",
+      packedCounties: row[11] || "",
+      plainSummary: row[12] || "",
+      supportersSay: row[13] || "",
+      criticsSay: row[14] || "",
+      officialSourceUrl: row[15] || ""
+    };
+  }
+
   static normalizeMember(row) {
     return {
       name: row[4] || `${row[2] || ""} ${row[3] || ""}`.trim(),

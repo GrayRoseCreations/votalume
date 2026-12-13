@@ -1,0 +1,98 @@
+:root {
+  --tax-lab-navy: #1b365d;
+  --tax-lab-blue: #2563eb;
+  --tax-lab-green: #059669;
+  --tax-lab-border: #e2e8f0;
+  --tax-lab-muted: #64748b;
+  --fair-map-dem: #1d4ed8;
+  --fair-map-gop: #b91c1c;
+}
+
+.main-container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+.tax-lab-container, .fair-maps-container { display: grid; gap: 1.25rem; }
+.locked-banner { border-left: 5px solid var(--tax-lab-navy); }
+.locked-banner h1 { max-width: 1050px; font-size: 1.9rem; }
+.eyebrow, .subtext, .filter-label { color: var(--tax-lab-muted); font-size: 0.875rem; font-weight: 700; }
+.section-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1rem; }
+.section-header h2 { margin-bottom: 0.25rem; }
+.card-intro { max-width: 950px; }
+.table-responsive { overflow-x: auto; }
+.data-table { width: 100%; border-collapse: collapse; }
+.data-table th, .data-table td { border: 1px solid var(--tax-lab-border); padding: 0.75rem; text-align: left; vertical-align: top; }
+.data-table th { background: #f1f5f9; }
+.grid-duo, .loophole-grid, .agent-why-grid, .pro-con-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.side-by-side-table { min-width: 980px; }
+.cell-subtext { color: var(--tax-lab-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+.th-baseline { background: #e2e8f0 !important; }
+.th-arthur { background: #dbeafe !important; }
+.th-miles { background: #dcfce7 !important; }
+.th-clara { background: #ede9fe !important; }
+.th-vera { background: #fef3c7 !important; }
+.th-rowan { background: #fee2e2 !important; }
+.agent-why-wrapper { margin-top: 1.5rem; }
+.why-grid-title { margin-bottom: 0.75rem; }
+.agent-why-card { border: 1px solid var(--tax-lab-border); border-radius: 10px; padding: 1rem; background: #fff; }
+.why-card-header { display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.75rem; }
+.agent-badge { display: inline-flex; width: fit-content; padding: 0.25rem 0.55rem; border-radius: 4px; background: #e2e8f0; font-weight: 700; }
+.why-lens-tag { color: var(--tax-lab-muted); font-size: 0.82rem; }
+.why-proposal-summary { background: #f8fafc; border-radius: 6px; padding: 0.75rem; }
+.distribution-row { display: grid; grid-template-columns: minmax(150px, 220px) 1fr 56px; align-items: center; gap: 0.75rem; margin: 0.75rem 0; }
+.dist-label-col { display: flex; flex-direction: column; }
+.dist-tier { font-weight: 700; }
+.dist-sub { color: var(--tax-lab-muted); font-size: 0.78rem; }
+.dist-track { height: 18px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+.dist-fill { height: 100%; min-width: 2px; }
+.dist-pct-tag { text-align: right; font-weight: 700; }
+.chart-takeaway { margin-top: 1rem; }
+.loophole-header { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; }
+.loophole-card { border: 1px solid var(--tax-lab-border); border-radius: 8px; padding: 1rem; }
+.pro-box, .con-box { border-radius: 6px; padding: 0.75rem; }
+.pro-box { background: #ecfdf5; }
+.con-box { background: #fef2f2; }
+.filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 1rem 0; }
+.filter-bar .active { background: var(--tax-lab-navy); color: #fff; border-color: var(--tax-lab-navy); }
+.transcript-box { border: 1px solid var(--tax-lab-border); border-radius: 8px; max-height: 650px; overflow-y: auto; }
+.transcript-card { border-bottom: 1px solid var(--tax-lab-border); padding: 1rem; }
+.transcript-header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.5rem; }
+.speaker-tag { font-weight: 800; color: var(--tax-lab-navy); }
+.timestamp-tag { color: var(--tax-lab-muted); font-size: 0.78rem; }
+.action-badge { display: inline-block; border-radius: 4px; background: #e2e8f0; padding: 0.15rem 0.35rem; margin: 0.1rem; font-weight: 700; }
+.callout-empty, .callout-warning { padding: 1rem; }
+.callout-warning { background: #fffbeb; }
+
+.controls-group { display: flex; align-items: center; gap: 0.5rem; }
+.metrics-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; margin: 1rem 0; }
+.metric-chip { border: 1px solid var(--tax-lab-border); border-radius: 8px; padding: 0.75rem; display: flex; flex-direction: column; }
+.metric-chip.highlight { background: #eff6ff; }
+.metric-label { color: var(--tax-lab-muted); font-size: 0.78rem; }
+.metric-val { font-size: 1.15rem; font-weight: 800; }
+.text-dem { color: var(--fair-map-dem); }
+.text-gop { color: var(--fair-map-gop); }
+.text-success { color: #15803d; }
+.text-danger { color: #b91c1c; }
+.schematic-map-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
+.state-card-tile { border: 1px solid var(--tax-lab-border); border-radius: 8px; padding: 0.75rem; cursor: pointer; }
+.state-card-tile.active-state { border-color: var(--tax-lab-navy); box-shadow: 0 0 0 2px #bfdbfe; }
+.state-tile-header { display: flex; justify-content: space-between; margin-bottom: 0.5rem; }
+.tile-code { font-weight: 800; }
+.tile-bar { height: 12px; display: flex; border-radius: 999px; overflow: hidden; background: #e2e8f0; }
+.tile-bar-dem { background: var(--fair-map-dem); }
+.tile-bar-gop { background: var(--fair-map-gop); }
+.tile-label, .tile-shift { margin-top: 0.35rem; font-size: 0.82rem; }
+.btn-state-drill { border: 0; background: transparent; color: var(--tax-lab-navy); cursor: pointer; text-decoration: underline; }
+.selected-row { background: #eff6ff; }
+.shift-badge { border-radius: 4px; padding: 0.2rem 0.45rem; font-weight: 700; }
+.tag-dem { background: #dbeafe; color: #1e40af; }
+.tag-gop { background: #fee2e2; color: #991b1b; }
+.drilldown-header { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.drilldown-summary-box { background: #f8fafc; border-radius: 8px; padding: 1rem; margin-bottom: 1rem; }
+.drilldown-cards { margin-bottom: 1rem; }
+.county-breakdown-row { display: grid; }
+.county-col ul { margin-left: 1.25rem; }
+
+@media (max-width: 900px) {
+  .grid-duo, .loophole-grid, .agent-why-grid, .metrics-row, .schematic-map-grid { grid-template-columns: 1fr; }
+  .distribution-row { grid-template-columns: 1fr 80px; }
+  .dist-track { grid-column: 1 / -1; grid-row: 2; }
+  .section-header, .drilldown-header { flex-direction: column; }
+}

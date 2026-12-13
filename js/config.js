@@ -91,6 +91,7 @@ const VOTALUME_CONFIG = {
 
   // Tab definitions & header handling
   TABS: {
+    REDISTRICTING: "Redistricting_Gerrymandering",
     STATES_REGISTRY: "States_Registry",
     ZIP_CROSSWALK: "District_ZIP_Crosswalk",
     STATE_POLICY_BENCHMARKS: "State_Policy_Benchmarks",

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fair Maps Explorer — Votalume</title>
+  <meta name="description" content="Compare congressional district maps with neutral fair-map benchmarks." />
+  <link rel="canonical" href="https://grayrosecreations.github.io/votalume/maps.html" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/votalume-stage2.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="top-notice-bar"><div class="top-notice-text"><span class="top-notice-badge">Official Record</span><span id="top-data-status">Nonpartisan Civic Legislative Reference • United States Congress</span></div></div>
+  <div id="cache-notice-banner" class="cache-notice-banner"><span>Showing cached civic database. Master Google Sheet sync in progress.</span></div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" aria-label="Votalume Home"><div class="brand-torch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L15 8H9L12 2Z" fill="#FFF"/><path d="M8 9H16L15 15H9L8 9Z" fill="#FFF"/><path d="M10 16H14L13 22H11L10 16Z" fill="#FFF"/></svg></div><div class="brand-titles"><span class="brand-name">Votalume</span><span class="brand-tagline">Shining Light on the Vote</span></div></a>
+      <button class="mobile-nav-toggle" aria-label="Toggle Navigation Menu">☰</button>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="lawmakers.html" class="nav-link">Lawmakers</a><a href="bills.html" class="nav-link">Bills &amp; Votes</a><a href="parties.html" class="nav-link">Parties</a><a href="compare.html" class="nav-link">Compare</a><a href="states.html" class="nav-link">States</a><a href="quiz.html" class="nav-link">Alignment Quiz</a><a href="tax-lab.html" class="nav-link">Tax Lab</a><a href="maps.html" class="nav-link active" aria-current="page">Fair Maps Explorer</a><a href="guide.html" class="nav-link">Tags &amp; Methodology</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container fair-maps-container">
+  <!-- 1. Locked 8th-Grade Guiding Question Banner -->
+  <section class="locked-banner card">
+    <div class="eyebrow">Guiding Non-Partisan Question</div>
+    <h1>How do congressional district lines shape who holds power in America, and what would our election maps look like if drawn by independent, neutral rules?</h1>
+  </section>
+
+  <!-- Section 1: Interactive Cycle Picker & Map Mode Controls -->
+  <section class="card section-card">
+    <div class="section-header">
+      <div>
+        <h2>Section 1: National Gerrymandering & Fair Benchmark Map</h2>
+        <span class="subtext">Compare enacted state lines directly against neutral ensemble compact baselines across redistricting cycles</span>
+      </div>
+      <div class="controls-group">
+        <label for="cycle-select" class="control-label">Census Cycle:</label>
+        <select id="cycle-select" class="form-select"></select>
+      </div>
+    </div>
+
+    <div class="filter-bar">
+      <span class="filter-label">Map View Mode:</span>
+      <button class="btn btn-sm active" data-map-mode="enacted">1. Enacted Districts (Current Law)</button>
+      <button class="btn btn-sm" data-map-mode="fair">2. Fair Benchmark (Neutral Ensemble)</button>
+      <button class="btn btn-sm" data-map-mode="diff">3. Shift Delta (+R / +D Net Tilt)</button>
+    </div>
+
+    <div class="metrics-row" id="maps-national-metrics"></div>
+    <div class="map-canvas-wrapper" id="national-map-canvas"></div>
+  </section>
+
+  <!-- Section 2: State-by-State Comparative Districting Table -->
+  <section class="card section-card">
+    <div class="section-header">
+      <div>
+        <h2>Section 2: State-by-State Seat Shifts, Efficiency Gaps & Compactness</h2>
+        <span class="subtext">Click any state row to load detailed county splits, local arguments, and legal citations below</span>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="data-table fair-maps-table">
+        <thead>
+          <tr>
+            <th>State</th>
+            <th>Enacted Seats</th>
+            <th>Fair Benchmark</th>
+            <th>Net Shift</th>
+            <th>Efficiency Gap</th>
+            <th>Compactness</th>
+          </tr>
+        </thead>
+        <tbody id="maps-state-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Section 3: State & County Drill-Down Deep Dive -->
+  <section class="card section-card" id="state-drilldown-panel"></section>
+</main>
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><div>Votalume is free to use and supported by voluntary contributions.</div><div><a href="index.html">Home</a> • <a href="guide.html">Methodology</a> • <a href="donate.html">Support</a></div></div></div></footer>
+  <script src="js/votalume-stage8-maps.js"></script>
+</body>
+</html>
