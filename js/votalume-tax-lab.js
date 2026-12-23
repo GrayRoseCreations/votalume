@@ -95,10 +95,10 @@
 
   function escapeHtml(str) {
     return String(str || '')
-      .replace(/&/g, '&')
-      .replace(/</g, '<')
-      .replace(/>/g, '>')
-      .replace(/"/g, '"');
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function renderSideBySideTable() {
@@ -247,7 +247,7 @@
     else if (lower.includes('rowan')) { speaker = 'Rowan (Chat 5+)'; speakerClass = 'speaker-rowan'; }
 
     let formattedBody = escapeHtml(body)
-      .replace(/(\[CHALLENGE\s*->\s*[^\]]+\])/gi, '<span class="action-badge action-challenge">$1</span>')
+      .replace(/(\[CHALLENGE\s*(?:-&gt;|- >|->)\s*[^\]]+\])/gi, '<span class="action-badge action-challenge">$1</span>')
       .replace(/(\[PROPOSAL\])/gi, '<span class="action-badge action-proposal">$1</span>')
       .replace(/(\[REFINEMENT\])/gi, '<span class="action-badge action-refinement">$1</span>')
       .replace(/(\[CONSENSUS CANDIDATE\])/gi, '<span class="action-badge action-consensus-candidate">$1</span>')
@@ -281,10 +281,12 @@
       renderAgentWhyCards();
 
       let ledgerText = text;
-      if (text.includes('3. Live Discussion Ledger')) {
-        ledgerText = text.split('3. Live Discussion Ledger')[1];
-      } else if (text.includes('Live Discussion Ledger')) {
-        ledgerText = text.split('Live Discussion Ledger')[1];
+      const ledgerAnchor = text.match(/(?:^|\n)\s*3\.?\s*(?:Live Discussion Ledger|Live Inter-Agent Discussion Ledger)\s*(?:\n|$)/i);
+      if (ledgerAnchor) {
+        ledgerText = text.slice((ledgerAnchor.index || 0) + ledgerAnchor[0].length);
+      } else {
+        const fallbackAnchor = text.match(/(?:^|\n)\s*(?:Live Discussion Ledger|Live Inter-Agent Discussion Ledger)\s*(?:\n|$)/i);
+        if (fallbackAnchor) ledgerText = text.slice((fallbackAnchor.index || 0) + fallbackAnchor[0].length);
       }
 
       const rawEntries = ledgerText.split(/(?=\[\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}\s+[A-Z]{2,4}\])/g);

@@ -96,3 +96,45 @@
   .dist-track { grid-column: 1 / -1; grid-row: 2; }
   .section-header, .drilldown-header { flex-direction: column; }
 }
+
+/* Project Next Frontier — scoped Utopia modules */
+.utopia-container { max-width: 1280px; }
+.utopia-sandbox-banner { border-left: 5px solid #f59e0b; }
+.utopia-section { margin-top: 0; }
+.utopia-chart-wrapper { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.balance-col-card { border: 1px solid var(--tax-lab-border); border-radius: 8px; padding: 1rem; background: #fff; }
+.balance-total { color: var(--tax-lab-muted); font-size: .85rem; margin-bottom: .75rem; }
+.stacked-bar-track { display: flex; min-height: 32px; overflow: hidden; border-radius: 6px; background: #e2e8f0; }
+.balance-segment { min-width: 12px; position: relative; }
+.balance-segment span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.utopia-rpp-row { display: grid; grid-template-columns: minmax(130px, 1fr) 1.4fr 90px; align-items: center; gap: .75rem; margin: .65rem 0; }
+.utopia-rpp-row div:first-child { display: flex; flex-direction: column; }
+.utopia-rpp-row small { color: var(--tax-lab-muted); }
+.utopia-rpp-track { height: 16px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.utopia-rpp-track div { height: 100%; background: var(--tax-lab-blue); border-radius: 999px; }
+.utopia-svg { width: 100%; height: auto; display: block; }
+.svg-graph-container { border: 1px solid var(--tax-lab-border); border-radius: 8px; padding: 1rem; background: #fff; }
+.tax-curve-legend { display: flex; gap: 1.5rem; justify-content: center; margin-top: .75rem; }
+.tax-curve-legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; }
+.curve-option-b { background: #2563eb; }
+.curve-baseline { background: repeating-linear-gradient(90deg,#94a3b8 0 5px,transparent 5px 8px); }
+.funding-total-banner { background: #0f172a; color: #fff; border-radius: 8px; padding: 1rem; margin: 1rem 0; }
+.funding-total-meta { display: flex; justify-content: space-between; align-items: center; font-size: 1.1rem; }
+.funding-progress-track { height: 14px; background: #334155; border-radius: 999px; overflow: hidden; margin: .75rem 0 .35rem; }
+.funding-progress-fill { height: 100%; background: #10b981; border-radius: 999px; transition: width .25s ease; }
+.funding-target-note { color: #cbd5e1; font-size: .78rem; text-align: right; }
+.proposal-toggle-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(280px,1fr)); gap: 1rem; }
+.proposal-card { border: 1px solid var(--tax-lab-border); border-radius: 8px; padding: 1rem; background: #fff; }
+.proposal-card.is-active { border-color: var(--tax-lab-blue); }
+.proposal-header { display: flex; justify-content: space-between; gap: .5rem; align-items: flex-start; }
+.proposal-header h4 { margin: 0; }
+.phase-roadmap-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(260px,1fr)); gap: 1rem; }
+.phase-card { border: 1px solid var(--tax-lab-border); border-top: 4px solid var(--tax-lab-blue); border-radius: 8px; padding: 1rem; background: #fff; }
+.phase-card.phase-2 { border-top-color: #059669; }
+.phase-card.phase-3 { border-top-color: #7c3aed; }
+.phase-num { color: var(--tax-lab-muted); font-size: .75rem; font-weight: 700; }
+@media (max-width: 700px) {
+  .utopia-rpp-row { grid-template-columns: 1fr 70px; }
+  .utopia-rpp-track { grid-column: 1 / -1; grid-row: 2; }
+  .tax-curve-legend { flex-direction: column; align-items: flex-start; }
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Next Frontier — Votalume</title>
+  <meta name="description" content="An internal post-scarcity policy and funding sandbox." />
+  <link rel="canonical" href="https://grayrosecreations.github.io/votalume/utopia.html" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Merriweather:ital,wght@0,400;0,700;0,900;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/main.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+  <link rel="stylesheet" href="css/votalume-stage2.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="top-notice-bar"><div class="top-notice-text"><span class="top-notice-badge">Official Record</span><span id="top-data-status">Nonpartisan Civic Legislative Reference • United States Congress</span></div></div>
+  <div id="cache-notice-banner" class="cache-notice-banner"><span>Showing cached civic database. Master Google Sheet sync in progress.</span></div>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand-wrapper" aria-label="Votalume Home"><div class="brand-torch-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L15 8H9L12 2Z" fill="#FFF"/><path d="M8 9H16L15 15H9L8 9Z" fill="#FFF"/><path d="M10 16H14L13 22H11L10 16Z" fill="#FFF"/></svg></div><div class="brand-titles"><span class="brand-name">Votalume</span><span class="brand-tagline">Shining Light on the Vote</span></div></a>
+      <button class="mobile-nav-toggle" aria-label="Toggle Navigation Menu">☰</button>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="lawmakers.html" class="nav-link">Lawmakers</a><a href="bills.html" class="nav-link">Bills &amp; Votes</a><a href="parties.html" class="nav-link">Parties</a><a href="compare.html" class="nav-link">Compare</a><a href="states.html" class="nav-link">States</a><a href="quiz.html" class="nav-link">Alignment Quiz</a><a href="tax-lab.html" class="nav-link">Tax Lab</a><a href="maps.html" class="nav-link">Fair Maps Explorer</a><a href="utopia.html" class="nav-link active" aria-current="page">Project Next Frontier (Utopia)</a><a href="guide.html" class="nav-link">Tags &amp; Methodology</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main-container utopia-container">
+    <section class="locked-banner card utopia-sandbox-banner">
+      <div class="eyebrow text-warning">Internal Sandbox Preview — Post-Scarcity Policy &amp; Funding Lab (Not Official Legislative Data)</div>
+      <h1>Project Next Frontier: The AI Utopia Roundtable &amp; Post-Scarcity Economic Architecture</h1>
+      <p>Explore funding, universal services, regional cost adjustments, and automation scenarios. These are policy models, not official legislative estimates.</p>
+    </section>
+
+    <section class="card section-card utopia-section">
+      <div class="section-header"><div><h2>1. Consolidated National Balance Sheet</h2><span class="subtext">Federal plus state and local public money, with intergovernmental transfers removed</span></div></div>
+      <div class="filter-bar"><span class="filter-label">Compare View:</span><button class="btn btn-sm active" data-balance-mode="both">Side-by-Side</button><button class="btn btn-sm" data-balance-mode="status_quo">Status Quo</button><button class="btn btn-sm" data-balance-mode="utopia">Hybrid Utopia</button></div>
+      <div id="utopia-balance-sheet-chart" class="utopia-chart-wrapper"></div>
+    </section>
+
+    <section class="card section-card utopia-section">
+      <div class="section-header"><div><h2>2. Universal Survival Dividend &amp; Regional Cost Adjustment</h2><span class="subtext">$2,400/month national baseline adjusted for local purchasing power</span></div></div>
+      <div class="grid-duo"><div class="chart-box"><h3>Regional monthly dividend</h3><div id="utopia-rpp-bars"></div></div><div class="chart-box"><h3>Ohio case study</h3><div id="utopia-ohio-breakdown"></div></div></div>
+    </section>
+
+    <section class="card section-card utopia-section">
+      <div class="section-header"><div><h2>3. Option B Progressive Tax Curve</h2><span class="subtext">Continuous curve from the survival floor to 95% above $100 million</span></div></div>
+      <div class="svg-graph-container" id="utopia-tax-curve-graph"></div>
+    </section>
+
+    <section class="card section-card utopia-section">
+      <div class="section-header"><div><h2>4. Hybrid Funding Stack</h2><span class="subtext">Toggle policy components and compare projected annual revenue</span></div><span class="badge" id="funding-sync-badge">Workbook Sync Ready</span></div>
+      <div class="funding-total-banner"><div class="funding-total-meta"><span>Selected Annual Revenue Yield:</span><strong id="total-funding-yield">$0.00T</strong></div><div class="funding-progress-track"><div class="funding-progress-fill" id="funding-progress-bar"></div></div><div class="funding-target-note">Baseline USD coverage target: ~$4.80T/year</div></div>
+      <div id="utopia-funding-toggles" class="proposal-toggle-grid"></div>
+    </section>
+
+    <section class="card section-card utopia-section">
+      <div class="section-header"><div><h2>5. Automation Displacement Roadmap</h2><span class="subtext">Illustrative 20%, 50%, and 80%+ automation scenarios</span></div></div>
+      <div id="utopia-phase-roadmap" class="phase-roadmap-grid"></div>
+    </section>
+
+    <section class="card section-card utopia-section">
+      <div class="section-header"><div><h2>6. Live AI Utopia Roundtable</h2><span class="subtext">Arthur, Miles, Clara, Vera, and Rowan</span></div><button class="btn btn-secondary" id="btn-refresh-utopia-feed">Refresh Deliberations</button></div>
+      <div class="filter-bar"><span class="filter-label">Filter Contributor:</span><button class="btn btn-sm active" data-utopia-filter="all">All</button><button class="btn btn-sm" data-utopia-filter="arthur">Arthur</button><button class="btn btn-sm" data-utopia-filter="miles">Miles</button><button class="btn btn-sm" data-utopia-filter="clara">Clara</button><button class="btn btn-sm" data-utopia-filter="vera">Vera</button><button class="btn btn-sm" data-utopia-filter="rowan">Rowan</button></div>
+      <div class="transcript-box" id="utopia-transcript-content">Connecting to live post-scarcity debate feed...</div>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="container"><div class="footer-bottom"><div>Votalume is free to use and supported by voluntary contributions.</div><div><a href="index.html">Home</a> • <a href="guide.html">Methodology</a> • <a href="donate.html">Support</a></div></div></div></footer>
+  <script src="js/votalume-utopia.js"></script>
+</body>
+</html>
